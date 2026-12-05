@@ -9,7 +9,7 @@ parse_fields <- function(fields, names = NULL) {
       stop("'fields' and 'names' must have the same length")
     }
     warning("The 'names' argument is deprecated. Use a named vector: dgr_table(dat, c(FIELD = 'Label'))")
-    return(list(fields = stats::setNames(fields, names), labels = names))
+    return(list(fields = stats::setNames(names, fields), labels = names))
   }
   
   if (is.null(names(fields))) {
@@ -26,6 +26,23 @@ detect_field_type <- function(x, cutoff = 7) {
     is_continuous = n_unique > cutoff && is_numeric,
     n_unique = n_unique
   )
+}
+
+# Grouping key for `by`: a character vector plus the column order. Factors keep
+# their level order (levels absent from the data are dropped); other types are
+# sorted in their natural order. Missing values form a final "Missing" group.
+by_groups <- function(v) {
+  if (is.factor(v)) {
+    lv <- levels(droplevels(v))
+  } else {
+    lv <- as.character(sort(unique(v[!is.na(v)])))
+  }
+  key <- as.character(v)
+  if (anyNA(key)) {
+    key[is.na(key)] <- "Missing"
+    lv <- c(lv, "Missing")
+  }
+  list(key = key, levels = lv)
 }
 
 convert_navars <- function(x, navars) {
@@ -52,62 +69,28 @@ summarize_continuous <- function(dat, field, label, cutoff, sig, by, navars, mty
     return(summarize_categorical(dat, field, label, cutoff, sig, by, navars, mtype))
   }
   
-  n_miss <- sum(is.na(x))
-  
+  centre <- function(v) {
+    if (mtype == "geomean") gm(v, na.rm = TRUE) else mean(v, na.rm = TRUE)
+  }
+  cell <- function(v) {
+    v_obs <- v[!is.na(v)]
+    if (length(v_obs) == 0) {
+      return(format_cell(NA, NA, NA, NA, length(v), sig))
+    }
+    format_cell(stats::median(v_obs), centre(v_obs), min(v_obs), max(v_obs),
+                sum(is.na(v)), sig)
+  }
+
   if (!is.null(by)) {
-    by_vals <- unique(dat[[by]])
-    grp_stats <- dat %>%
-      group_by(.data[[by]]) %>%
-      summarize(
-        gm = if (mtype == "geomean") {
-          gm(.data[[field]], na.rm = TRUE)
-        } else {
-          mean(.data[[field]], na.rm = TRUE)
-        },
-        md = stats::median(.data[[field]], na.rm = TRUE),
-        mn = min(.data[[field]], na.rm = TRUE),
-        mx = max(.data[[field]], na.rm = TRUE),
-        n_miss = sum(is.na(.data[[field]])),
-        .groups = "drop"
-      )
-    
-    total_stats <- tibble(
-      gm = if (mtype == "geomean") gm(x, na.rm = TRUE) else mean(x, na.rm = TRUE),
-      md = stats::median(x, na.rm = TRUE),
-      mn = min(x, na.rm = TRUE),
-      mx = max(x, na.rm = TRUE),
-      n_miss = n_miss
-    )
-    total_stats[[by]] <- "Total"
-    total_stats <- total_stats[, c(by, "gm", "md", "mn", "mx", "n_miss")]
-    
-    grp_stats <- bind_rows(grp_stats, total_stats)
-    
-    by_levels <- c(sort(by_vals), "Total")
-    grp_stats[[by]] <- factor(grp_stats[[by]], levels = by_levels)
-    grp_stats <- grp_stats[order(grp_stats[[by]]), ]
-    
-    result <- map(by_levels, ~{
-      row <- grp_stats[grp_stats[[by]] == .x, ]
-      if (nrow(row) == 0) {
-        row <- tibble(md = NA, gm = NA, mn = NA, mx = NA, n_miss = NA)
-      }
-      format_cell(row$md, row$gm, row$mn, row$mx, row$n_miss, sig)
-    })
-    names(result) <- by_levels
-    
+    grp <- by_groups(dat[[by]])
+    result <- lapply(grp$levels, function(g) cell(x[grp$key == g]))
+    result <- c(result, list(cell(x)))
+    names(result) <- c(grp$levels, "Total")
+
   } else {
-    result <- list(Total = format_cell(
-      stats::median(x, na.rm = TRUE),
-      if (mtype == "geomean") gm(x, na.rm = TRUE) else mean(x, na.rm = TRUE),
-      min(x, na.rm = TRUE),
-      max(x, na.rm = TRUE),
-      n_miss,
-      sig
-    ))
+    result <- list(Total = cell(x))
   }
   
-  var_row <- c(list(Variable = label), result)
   as_tibble_row(c(Variable = label, result), .name_repair = "unique")
 }
 
@@ -126,8 +109,8 @@ summarize_categorical <- function(dat, field, label, cutoff, sig, by, navars, mt
   }
   
   if (!is.null(by)) {
-    by_vals <- sort(unique(dat[[by]]))
-    by_levels <- c(by_vals, "Total")
+    grp <- by_groups(dat[[by]])
+    by_levels <- c(grp$levels, "Total")
     
     rows <- list()
     rows[[1]] <- c(Variable = label, stats::setNames(rep("", length(by_levels)), by_levels))
@@ -139,7 +122,7 @@ summarize_categorical <- function(dat, field, label, cutoff, sig, by, navars, mt
         if (.x == "Total") {
           grp_x <- x
         } else {
-          grp_x <- x[dat[[by]] == .x]
+          grp_x <- x[grp$key == .x]
         }
         grp_counts <- table(grp_x, useNA = "ifany")
         grp_total <- sum(grp_counts)
@@ -181,7 +164,7 @@ format_cell <- function(md, gm, mn, mx, n_miss, sig) {
   paste0(
     signif(md, sig), " (", signif(gm, sig), ")\n",
     "[", signif(mn, sig), " ; ", signif(mx, sig), "]",
-    if (n_miss > 0) paste0(" {", n_miss, "}") else ""
+    if (isTRUE(n_miss > 0)) paste0(" {", n_miss, "}") else ""
   )
 }
 
@@ -245,15 +228,18 @@ dgr_table <- function(dat, fields, names = NULL, cutoff = 7, sig = 3,
   field_cols <- names(field_info$fields)
   field_labels <- field_info$labels
   
-  n_groups <- if (!is.null(by)) length(unique(dat[[by]])) + 1 else 1
+  missing_cols <- setdiff(c(field_cols, by), base::names(dat))
+  if (length(missing_cols) > 0) {
+    stop("Column(s) not found in 'dat': ", paste(missing_cols, collapse = ", "))
+  }
   
   n_row <- tibble(Variable = "N")
   if (!is.null(by)) {
-    by_vals <- sort(unique(dat[[by]]))
-    by_levels <- c(by_vals, "Total")
-    n_by <- tapply(dat[[idvar]], dat[[by]], length)
+    grp <- by_groups(dat[[by]])
+    by_levels <- c(grp$levels, "Total")
+    n_by <- as.vector(table(factor(grp$key, levels = grp$levels)))
     n_total <- nrow(dat)
-    n_row <- tibble(Variable = "N", !!!stats::setNames(c(as.list(n_by), list(n_total)), by_levels))
+    n_row <- tibble(Variable = "N", !!!stats::setNames(as.list(c(n_by, n_total)), by_levels))
   } else {
     n_row$Total <- as.character(nrow(dat))
   }
@@ -272,7 +258,7 @@ dgr_table <- function(dat, fields, names = NULL, cutoff = 7, sig = 3,
   out <- bind_rows(c(list(n_row), summaries))
   
   if (!is.null(by)) {
-    col_names <- c("Variable", sort(unique(dat[[by]])), "Total")
+    col_names <- c("Variable", by_levels)
   } else {
     col_names <- c("Variable", "Total")
   }

@@ -243,3 +243,80 @@ test_that("dgr_table handles empty groups", {
   expect_true("A" %in% names(result))
   expect_true("B" %in% names(result))
 })
+
+test_that("dgr_table groups by a factor, keeping its level order", {
+  dat <- data.frame(
+    ID = 1:9,
+    WT = c(60, 72, 85, 55, 90, 77, 68, 81, 74),
+    SEX = c("M", "F", "M", "M", "F", "F", "M", "F", "M"),
+    DOSE = factor(rep(c("Low", "Mid", "High"), each = 3),
+                  levels = c("Low", "Mid", "High"))
+  )
+
+  result <- dgr_table(dat, c(WT = "Weight", SEX = "Sex"), by = "DOSE", cutoff = 3)
+
+  expect_equal(names(result), c("Variable", "Low", "Mid", "High", "Total"))
+  expect_equal(unlist(result[1, -1]), c(Low = "3", Mid = "3", High = "3", Total = "9"))
+  expect_false(anyNA(as.matrix(result)))
+  wt <- result[result$Variable == "Weight", ]
+  expect_true(startsWith(wt$Low, "72 "))
+  expect_true(startsWith(wt$High, "74 "))
+})
+
+test_that("dgr_table groups by a numeric column, in numeric order", {
+  dat <- data.frame(
+    ID = 1:6,
+    WT = c(60, 72, 85, 55, 90, 77),
+    DOSE = c(100, 25, 100, 25, 300, 300)
+  )
+
+  result <- dgr_table(dat, c(WT = "Weight"), by = "DOSE", cutoff = 3)
+
+  expect_equal(names(result), c("Variable", "25", "100", "300", "Total"))
+  expect_equal(unlist(result[1, -1]), c(`25` = "2", `100` = "2", `300` = "2", Total = "6"))
+  expect_false(anyNA(as.matrix(result)))
+})
+
+test_that("dgr_table treats navars as missing within groups", {
+  dat <- data.frame(
+    ID = 1:6,
+    WT = c(60, 72, -99, 55, 90, 77),
+    GRP = c("A", "A", "A", "B", "B", "B")
+  )
+
+  result <- dgr_table(dat, c(WT = "Weight"), by = "GRP", cutoff = 3)
+  wt <- result[result$Variable == "Weight", ]
+
+  expect_true(grepl("[60 ; 72] {1}", wt$A, fixed = TRUE))
+  expect_true(grepl("{1}", wt$Total, fixed = TRUE))
+})
+
+test_that("dgr_table reports missing grouping values as a Missing column", {
+  dat <- data.frame(
+    ID = 1:5,
+    SEX = c("M", "F", "M", "F", "M"),
+    GRP = c("A", "A", NA, "B", "B")
+  )
+
+  result <- dgr_table(dat, c(SEX = "Sex"), by = "GRP")
+
+  expect_equal(names(result), c("Variable", "A", "B", "Missing", "Total"))
+  expect_equal(result$Missing[1], "1")
+})
+
+test_that("dgr_table backward compatible API summarizes the right columns", {
+  dat <- data.frame(
+    ID = 1:4,
+    SEX = c("M", "F", "M", "M")
+  )
+
+  expect_warning(result <- dgr_table(dat, "SEX", "Sex"), "deprecated")
+  expect_true("Sex" %in% result$Variable)
+  expect_true(grepl("75%", result$Total[result$Variable == "- M"]))
+})
+
+test_that("dgr_table stops on unknown columns", {
+  dat <- data.frame(ID = 1:3, AGE = c(30, 40, 50))
+  expect_error(dgr_table(dat, c(WEIGHT = "Weight")), "not found")
+  expect_error(dgr_table(dat, c(AGE = "Age"), by = "ARM"), "not found")
+})
