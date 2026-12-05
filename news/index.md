@@ -1,18 +1,5 @@
 # Changelog
 
-## pmxTools 1.7.1
-
-- [`dgr_table()`](https://kestrel99.github.io/pmxTools/reference/dgr_table.md)
-  works with factor and numeric `by` columns. Factor groups appear in
-  level order and numeric groups in numeric order. Previously a factor
-  `by` gave empty cells or the error “the condition has length \> 1”,
-  and a numeric `by` failed when combining the group and total rows.
-  Missing `by` values form a `Missing` column. Within groups, continuous
-  summaries treat `navars` codes as missing, as the `Total` column
-  already did. The deprecated `names` argument maps columns to labels
-  correctly again; it had swapped them. Unknown column names in `fields`
-  or `by` now give an error.
-
 ## pmxTools 1.7
 
 CRAN release: 2026-11-27
