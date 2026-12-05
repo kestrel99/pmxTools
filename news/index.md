@@ -1,6 +1,6 @@
 # Changelog
 
-## pmxTools 1.8.0
+## pmxTools 1.7.1
 
 - Added
   [`sample_nhanes()`](https://kestrel99.github.io/pmxTools/reference/sample_nhanes.md),
