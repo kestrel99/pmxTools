@@ -1,5 +1,9 @@
 # pmxTools 1.7.1
 
+* `dgr_table()` works with factor and numeric `by` columns. Factor groups appear in level order and numeric groups in numeric order. Previously a factor `by` gave empty cells or the error "the condition has length > 1", and a numeric `by` failed when combining the group and total rows. Missing `by` values form a `Missing` column. Within groups, continuous summaries treat `navars` codes as missing, as the `Total` column already did. The deprecated `names` argument maps columns to labels correctly again; it had swapped them. Unknown column names in `fields` or `by` now give an error.
+
+# pmxTools 1.7
+
 * Added `sample_nhanes()`, which simulates virtual pediatric populations (ages 2-17) with realistic body weight and/or height by MEC-weighted resampling of children from four NHANES releases (2013-2023), bundled as `nhanes_peds`. Resampling keeps each child's weight and height together; `method = "smooth"` adds correlated kernel noise for continuous values. `compare_nhanes()` and `plot_nhanes()` check the simulated population against the reference. A new vignette, `vignette("nhanes", package = "pmxTools")`, walks through them.
 
 * Added `het_cor()`, which computes a correlation matrix for mixed continuous and ordinal variables (Pearson, polyserial or polychoric for each pair) and can draw it with `plot_cor_triangle()`. The pairwise estimators are available as `polychoric()` and `polyserial()`.
@@ -17,8 +21,6 @@
 * `pk_curve()` requires a single value for each parameter in `params`, since every dose uses the same parameter set. Vectors previously mixed parameter sets across doses.
 
 ## Bug fixes
-
-* `dgr_table()` works with factor and numeric `by` columns. Factor groups appear in level order and numeric groups in numeric order. Previously a factor `by` gave empty cells or the error "the condition has length > 1", and a numeric `by` failed when combining the group and total rows. Missing `by` values form a `Missing` column. Within groups, continuous summaries treat `navars` codes as missing, as the `Total` column already did. The deprecated `names` argument maps columns to labels correctly again; it had swapped them. Unknown column names in `fields` or `by` now give an error.
 
 * `pk_curve()` now superposes additional doses by the time elapsed since each dose, so irregular time grids, grids not starting at zero and `addl` doses beyond the observed window give correct concentrations. A dose scheduled at an observation time is counted there even when rounding makes the computed dose time slightly later (e.g. `3 * 0.1 > 0.3`). Previously doses were added by shifting rows, which was only correct for regular grids aligned with `ii`.
 
