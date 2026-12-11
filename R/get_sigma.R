@@ -17,6 +17,9 @@
 #' * _cse_ returns the standard errors for the correlation matrix.
 #' * _95ci_ returns the asymptotic 95% confidence intervals for the elements of the `SIGMA` variance-covariance matrix (`est +/- 1.96*se`).
 #' * _all_ returns all available `SIGMA` matrices.
+#'
+#' If the run had no successful covariance step, outputs that depend on standard
+#' errors are `NA`, with a warning.
 
 #' 
 #' @seealso NONMEM (\url{https://www.iconplc.com/solutions/technologies/nonmem})
@@ -58,13 +61,10 @@ get_sigma <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
     stop("Please select a valid output option (est, se, rse, 95ci, cor, cse, all).")
   }
   
-  if(is.null(est.step)) {
-    no_steps <- sum(stringr::str_count(names(x$nonmem$problem), "estimation"))
-  } else {
-    no_steps <- est.step
-  }
-  
-  ind_est  <- match("estimation", names(x$nonmem$problem))-1+no_steps
+  ind_est <- find_estimation(x, est.step, needs = "sigma")
+
+  noSE <- length(x$nonmem$problem[[ind_est]][["sigmase"]]) == 0
+  x$nonmem$problem[[ind_est]] <- fill_missing_se(x$nonmem$problem[[ind_est]], "sigma", output)
   
   if (length(grep("row", names(x$nonmem$problem[[ind_est]]$sigma))) == 
       0) {
@@ -91,7 +91,7 @@ get_sigma <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
     if (output == "rse") {
       m1 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigma))
       m2 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigmase))
-      if (m2 == 1e+10) 
+      if (isTRUE(m2 == 1e+10)) 
         m2 <- NA
       m <- matrix(m2/m1 * 100, dimnames = list("SIGMA1", 
                                                "SIGMA1"))
@@ -102,7 +102,7 @@ get_sigma <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
     if (output == "95ci") {
       m1 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigma))
       m2 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigmase))
-      if (m2 == 1e+10) 
+      if (isTRUE(m2 == 1e+10)) 
         m2 <- NA
       oup <- signif(m1 + 1.96 * m2, sigdig)
       olo <- signif(m1 - 1.96 * m2, sigdig)
@@ -114,13 +114,13 @@ get_sigma <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       out$Sigma <- matrix(signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigma)), 
                                  sigdig), dimnames = list("SIGMA1", "SIGMA1"))
       m <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigmase))
-      if (m == 1e+10) 
+      if (isTRUE(m == 1e+10)) 
         m <- NA
       out$SigmaSE <- matrix(signif(m, sigdig), dimnames = list("SIGMA1", 
                                                                "SIGMA1"))
       m1 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigma))
       m2 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigmase))
-      if (m2 == 1e+10) 
+      if (isTRUE(m2 == 1e+10)) 
         m2 <- NA
       m <- matrix(m2/m1 * 100, dimnames = list("SIGMA1", 
                                                "SIGMA1"))
@@ -128,18 +128,18 @@ get_sigma <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       out$SigmaRSE <- signif(m, sigdig)
       m1 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigma))
       m2 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigmase))
-      if (m2 == 1e+10) 
+      if (isTRUE(m2 == 1e+10)) 
         m2 <- NA
       oup <- signif(m1 + 1.96 * m2, sigdig)
       olo <- signif(m1 - 1.96 * m2, sigdig)
       out$Sigma95CI <- paste(olo, oup, sep = sep)
       m <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigmac))
-      if (m == 1e+10) 
+      if (isTRUE(m == 1e+10)) 
         m <- NA
       out$SigmaCorrelation <- matrix(signif(m, sigdig), 
                                      dimnames = list("SIGMA1", "SIGMA1"))
       m <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigmacse))
-      if (m == 1e+10) 
+      if (isTRUE(m == 1e+10)) 
         m <- NA
       out$SigmaCorrelationSE <- matrix(signif(m, sigdig), 
                                        dimnames = list("SIGMA1", "SIGMA1"))
@@ -204,5 +204,8 @@ get_sigma <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       o <- out
     }
   }
+  # Intervals are text, so set them to missing explicitly
+  if (noSE && output == "95ci") o[] <- NA
+  if (noSE && output == "all") o$Sigma95CI[] <- NA
   o
 }

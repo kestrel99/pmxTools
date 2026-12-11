@@ -320,3 +320,20 @@ test_that("dgr_table stops on unknown columns", {
   expect_error(dgr_table(dat, c(WEIGHT = "Weight")), "not found")
   expect_error(dgr_table(dat, c(AGE = "Age"), by = "ARM"), "not found")
 })
+
+test_that("dgr_table() counts missing categorical values within groups", {
+  dat <- data.frame(
+    ID = 1:8,
+    ARM = rep(c("A", "B"), each = 4),
+    SEX = c("M", "F", NA, "-99", "M", "M", "F", NA)
+  )
+
+  result <- dgr_table(dat, c(SEX = "Sex"), by = "ARM")
+  missing <- result[result$Variable == "Missing", ]
+
+  expect_equal(missing$A, "2 (50%)")
+  expect_equal(missing$B, "1 (25%)")
+  expect_equal(missing$Total, "3 (37.5%)")
+  # The ungrouped table agrees with the Total column
+  expect_equal(result$Total, dgr_table(dat, c(SEX = "Sex"))$Total)
+})

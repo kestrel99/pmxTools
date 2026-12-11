@@ -78,6 +78,10 @@ plot_scm <- function(dir, startPhase="forward",
                      ...
                      ) {
   
+  if (!requireNamespace("DiagrammeR", quietly = TRUE)) {
+    stop("plot_scm() needs the DiagrammeR package. Please install it.", call. = FALSE)
+  }
+  
   if(!is.null(lookupDF)) {
     if(!("data.frame" %in% class(lookupDF))) {
       stop("lookupDF must be a data frame with columns `Model` and `Alias`.")
@@ -90,7 +94,6 @@ plot_scm <- function(dir, startPhase="forward",
     }
   } 
   
-  Step <- NULL 
   scm <- read_scm(dir, startPhase = startPhase)
   # Built below only for the phases present in the SCM log
   scm_fwd <- NULL
@@ -115,7 +118,7 @@ plot_scm <- function(dir, startPhase="forward",
     scm$forward$ModelOld <- scm$forward$Model
     scm$forward$Model <- paste(scm$forward$Model, as.character(scm$forward$Step), sep="_F")
     scm$forwardSummary$BestModelOld <- scm$forwardSummary$BestModel
-    scm$forwardSummary$BestModel <- paste(scm$forwardSummary$BestModel, 1:nrow(scm$forwardSummary), sep="_F")
+    scm$forwardSummary$BestModel <- paste(scm$forwardSummary$BestModel, seq_len(nrow(scm$forwardSummary)), sep="_F")
     
     for(f in 1:nrow(scm$forward)) {
       if(scm$forward$Step[f]>1) {
@@ -146,7 +149,8 @@ plot_scm <- function(dir, startPhase="forward",
     }
     
     scm$forward$FullFwd <- 0
-    scm$forward$FullFwd[scm$forward$NewOFV==min(scm$forward$NewOFV[scm$forward$Significant==1])] <- 1
+    # The full forward model is the one left by the last selection
+    scm$forward$FullFwd[scm$forward$Model %in% utils::tail(scm$forwardSummary$BestModel, 1)] <- 1
     
     scm$forward$Final <- 0
     
@@ -166,8 +170,6 @@ plot_scm <- function(dir, startPhase="forward",
       
       scm$backward$ModelOld <- scm$backward$Model
       scm$backward$Model <- paste(scm$backward$Model, as.numeric(as.character(scm$backward$Step)), sep="_B")
-      scm$backwardSummary$BestModelOld <- scm$backwardSummary$BestModel
-      scm$backwardSummary$BestModel <- paste(scm$backwardSummary$BestModel, 1:nrow(scm$backwardSummary), sep="_B")
       
       ## lookup list
       
@@ -179,23 +181,23 @@ plot_scm <- function(dir, startPhase="forward",
         scm$backward$Alias <- scm$backward$ModelOld
       }
       
+      # Each step's models hang off the model eliminated at the previous step
+      eliminated <- scm_eliminated(scm$backward)
+      backStep <- as.numeric(as.character(scm$backward$Step))
+      elimStep <- as.numeric(as.character(eliminated$Step))
       parent <- "Full forward model"
-      lowcov <- ""
-      for (f in 1:max(as.numeric(as.character(scm$backward$Step)))) {
-        if (f ==1) {
-          scm$backward$pathString[as.numeric(as.character(scm$backward$Step))==f] <- paste(parent, scm$backward$Model[as.numeric(as.character(scm$backward$Step))==f], sep="/")
-        }
-        st <- subset(scm$backward, as.numeric(as.character(Step))==f)
-        lowcov <- paste(lowcov, st$Model[abs(st$Drop) == min(abs(st$Drop))], sep="/")
-        if(f>1) {
-          scm$backward$pathString[as.numeric(as.character(scm$backward$Step))==f] <- paste("Full forward model", lowcov, sep="/")
-        }
+      scm$backward$pathString <- NA_character_
+      for (f in sort(unique(backStep))) {
+        inStep <- backStep == f
+        scm$backward$pathString[inStep] <- paste(parent, scm$backward$Model[inStep], sep="/")
+        parent <- paste(c(parent, eliminated$Model[elimStep == f]), collapse="/")
       }
       
       scm$backward$FullFwd <- 0
       
       scm$backward$Final <- 0
-      scm$backward$Final[scm$backward$NewOFV==max(scm$backward$NewOFV[scm$backward$Insignificant==1])] <- 1
+      # The final model is the one left by the last elimination
+      scm$backward$Final[scm$backward$Model %in% utils::tail(eliminated$Model, 1)] <- 1
       
       scm_bwd <- as.Node(scm$backward)
       scm_bwd$Drop <- 0
@@ -221,6 +223,8 @@ plot_scm <- function(dir, startPhase="forward",
                         Alias=c(scm$forward$Alias,scm$backward$Alias))
 
     rootBackward <- scm_b$pathString[scm_b$FullFwd==1]
+    # Nothing selected: the backward search starts from the base model
+    if (length(rootBackward) == 0) rootBackward <- "Base model"
     scm_b$pathString[scm_b$Phase=="backward"] <- gsub("Full forward model", replacement = rootBackward, 
                                                       x = scm_b$pathString[scm_b$Phase=="backward"])
     
@@ -238,6 +242,12 @@ plot_scm <- function(dir, startPhase="forward",
   }
   
   
+  # Models that failed to run have no OFV, so their nodes have no Drop
+  passed <- function(node) isTRUE(node$Drop > node$Goal)
+  ofv_label <- function(node, sign) {
+    if (is.null(node$Drop)) "FAILED" else paste0(sign, sprintf("%.3f", abs(node$Drop)))
+  }
+  
   SetGraphStyle(scm_p, rankdir=rankdir, layout=layout)
   
   SetNodeStyle(scm_p, style = nodeStyle, shape = nodeShape, 
@@ -248,16 +258,16 @@ plot_scm <- function(dir, startPhase="forward",
                  
                  if(!node$isRoot) {
                    col <- defCol
-                   if((node$Drop > node$Goal) & (node$Phase=="forward")) {
+                   if(passed(node) & (node$Phase=="forward")) {
                      col <- fwdSuccessCol
                    }
-                   if((node$Drop <= node$Goal) & (node$Phase=="forward")) {
+                   if(!passed(node) & (node$Phase=="forward")) {
                      col <- fwdFailCol
                    }
-                   if((node$Drop > node$Goal) & (node$Phase=="backward")) {
+                   if(passed(node) & (node$Phase=="backward")) {
                      col <- bwdSuccessCol
                    }
-                   if((node$Drop <= node$Goal) & (node$Phase=="backward")) {
+                   if(!passed(node) & (node$Phase=="backward")) {
                      col <- bwdFailCol
                    }
                    if(node$FullFwd==1) col <- fullFwdCol
@@ -273,16 +283,16 @@ plot_scm <- function(dir, startPhase="forward",
                  
                  if(!node$isRoot) {
                    fill <- defCol
-                   if((node$Drop > node$Goal) & (node$Phase=="forward")) {
+                   if(passed(node) & (node$Phase=="forward")) {
                      fill <- fwdSuccessFillCol
                    }
-                   if((node$Drop <= node$Goal) & (node$Phase=="forward")) {
+                   if(!passed(node) & (node$Phase=="forward")) {
                      fill <- fwdFailFillCol
                    }
-                   if((node$Drop > node$Goal) & (node$Phase=="backward")) {
+                   if(passed(node) & (node$Phase=="backward")) {
                      fill <- bwdSuccessFillCol
                    }
-                   if((node$Drop <= node$Goal) & (node$Phase=="backward")) {
+                   if(!passed(node) & (node$Phase=="backward")) {
                      fill <- bwdFailFillCol
                    }
                    if(node$FullFwd==1) fill <- fullFwdFillCol
@@ -298,16 +308,16 @@ plot_scm <- function(dir, startPhase="forward",
                  
                  if(!node$isRoot) {
                    fontcol <- defCol
-                   if((node$Drop > node$Goal) & (node$Phase=="forward")) {
+                   if(passed(node) & (node$Phase=="forward")) {
                      fontcol <- fwdSuccessFontCol
                    }
-                   if((node$Drop <= node$Goal) & (node$Phase=="forward")) {
+                   if(!passed(node) & (node$Phase=="forward")) {
                      fontcol <- fwdFailFontCol
                    }
-                   if((node$Drop > node$Goal) & (node$Phase=="backward")) {
+                   if(passed(node) & (node$Phase=="backward")) {
                      fontcol <- bwdSuccessFontCol
                    }
-                   if((node$Drop <= node$Goal) & (node$Phase=="backward")) {
+                   if(!passed(node) & (node$Phase=="backward")) {
                      fontcol <- bwdFailFontCol
                    }
                    
@@ -329,9 +339,9 @@ plot_scm <- function(dir, startPhase="forward",
                label = function(node) {
                  if(!node$isRoot) {
                    if(node$Phase=="backward") {
-                     paste(paste("Drop", node$Alias), paste0("+", sprintf("%.3f", abs(node$Drop))), sep="\n")
+                     paste(paste("Drop", node$Alias), ofv_label(node, "+"), sep="\n")
                    } else {
-                     paste(paste("Add", node$Alias), paste0("-", sprintf("%.3f", abs(node$Drop))), sep="\n")
+                     paste(paste("Add", node$Alias), ofv_label(node, "-"), sep="\n")
                    }
                  }
                }, ...)

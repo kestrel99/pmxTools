@@ -159,7 +159,7 @@ rnm <-
     }
     
     ## Extract OFV
-    ofv <- rawres$OBJ[rawres$ITERATION == -1000000000]
+    ofv <- rawres[[ofv_column(rawres)]][rawres$ITERATION == -1000000000]
     
     ## Extract parameter estimates
     
@@ -368,7 +368,9 @@ rnm <-
         filename,
         "\n"
       ))
-      shkmat <- NULL
+      subpops <- 1
+      shrink <- matrix(NA_real_, nrow = length(omega), ncol = 1)
+      epsshrink <- matrix(NA_real_, nrow = length(sigma), ncol = 1)
     } else {
       extfile <-
         scan(
@@ -380,23 +382,28 @@ rnm <-
         )
       TableLines <- max(grep("TABLE NO.", extfile))
       rawres <- utils::read.table(rawfile, skip = TableLines, header = TRUE)
-      shkmat <- as.matrix.data.frame(rawres)
-      shkmat <- rawres
       
-      shrink <- shkmat[shkmat$TYPE == 4, -c(1)]
-      epsshrink <- shkmat[shkmat$TYPE == 5, -c(1, 2)]
-      epsshrink <- epsshrink[epsshrink != 0]
-      if (length(epsshrink) == 0) {
-        epsshrink = NA
+      # Shrinkage of the first n ETAs or EPSs (rows) by subpopulation (columns)
+      subpops <- rawres$SUBPOP[rawres$TYPE == 4]
+      getShrinkage <- function(type, n) {
+        values <- t(as.matrix(rawres[rawres$TYPE == type, -c(1, 2), drop = FALSE]))
+        values <- values[match(seq_len(n), seq_len(nrow(values))), , drop = FALSE]
+        if (ncol(values) != length(subpops)) {
+          values <- matrix(NA_real_, nrow = n, ncol = length(subpops))
+        }
+        unname(values)
       }
-      names(epsshrink) <- paste("EPS", seq(1, length(epsshrink)), sep = ".")
+      shrink <- getShrinkage(type = 4, n = length(omega))
+      # The file has a column per ETA, padded with 0 where there is no such EPS
+      epsshrink <- getShrinkage(type = 5, n = length(sigma))
+      epsshrink[epsshrink == 0] <- NA
     }
     
     ret.list <- list(term = termes, ofv = ofv, 
                      thetas = thetas, omega = omega, sigma = sigma, 
                      sethetas = sethetas, seomegas = seomega, sesigmas = sesigma,
                      cormat = cormat, npcormat = npcormat, covmat = covmat, fcovmat = fcovmat,
-                     shrink = shrink, epsshrink = epsshrink, conditionN = conditionN)
+                     shrink = shrink, epsshrink = epsshrink, subpops = subpops, conditionN = conditionN)
   }
   
   ncrit <- stats::qnorm((1 - (1 - Pci / 100) / 2))
@@ -445,7 +452,8 @@ rnm <-
   # Get number of epsilons
   nep <- length(f$sigma)
   
-  #Read names of THETAs
+  #Read names of THETAs, if the control stream gives one for each
+  f$Parameter <- paste("THETA", seq(1:nth), sep = "")
   filename <- file.path(pathNM, paste(prefix, index, ext, sep = ""))
   rawfile <- paste(sub("\\.\\w*$", '', filename), extmod, sep = "")
   if (!isReadable(rawfile)) {
@@ -458,8 +466,6 @@ rnm <-
         "\n"
       )
     )
-    cormat   <- NULL
-    npcormat <- NULL
   } else {
   NM <-
     as.data.frame(scan(
@@ -474,11 +480,9 @@ rnm <-
                            1), 1000)
   # lines with $THETA
   NM$TS1 <- as.numeric(regexpr("\\$THETA", NM$V1))
-  f$Parameter <- trimws(NM[NM$TS1 == 1, "Parameter"])
-  if (f$Parameter[1] == "")
-    f$Parameter <- paste("THETA", seq(1:nth), sep = "")
-  if (length(f$Parameter) != nth)
-    f$Parameter <- paste("THETA", seq(1:nth), sep = "")
+  thetaNames <- trimws(NM[NM$TS1 == 1, "Parameter"])
+  if (length(thetaNames) == nth && thetaNames[1] != "")
+    f$Parameter <- thetaNames
   }
   
   # omega as matrix:
@@ -776,39 +780,16 @@ rnm <-
     }
   }
   
-  Shrinkage <- as.data.frame(t(f$shrink))
-  SubPops <- dim(Shrinkage)[2]
-  if (SubPops > 1) {
-    nams <- paste("Shrink Pop", Shrinkage[1,], sep = "")
-  } else {
-    nams <- "Shrinkage"
+  nams <- if (length(f$subpops) > 1) paste("Shrink Pop", f$subpops, sep = "") else "Shrinkage"
+  shrinkageString <- function(x) {
+    matrix(paste(formatC(x, format = "f", digits = 1), "%", sep = ""), nrow = nrow(x))
   }
-  Shrinkage <- Shrinkage[-1,]
-  Shrinkage <- matrix(unlist(Shrinkage), ncol = SubPops)
-  ShrinkageS <-
-    paste(formatC(Shrinkage, format = "f", digits = 1), "%", sep = "")
-  Shrinkage <- as.data.frame(matrix(Shrinkage, ncol = SubPops))
-  names(Shrinkage) <- nams
-  ShrinkageS <- as.data.frame(matrix(ShrinkageS, ncol = SubPops))
-  names(ShrinkageS) <- nams
+  asShrinkage <- function(x) stats::setNames(as.data.frame(x), nams)
   
-  EShrinkage <- as.data.frame(t(f$epsshrink))
-  ESubPops <- dim(EShrinkage)[2]
-  if (ESubPops > 1) {
-    nams <- paste("Shrink Pop", EShrinkage[1,], sep = "")
-  } else {
-    nams <- "Shrinkage"
-  }
-  #EShrinkage <- EShrinkage[-1,]
-  EShrinkage <- matrix(unlist(EShrinkage), ncol = ESubPops)
-  EShrinkageS <-
-    paste(formatC(EShrinkage, format = "f", digits = 1), "%", sep = "")
-  EShrinkage <- as.data.frame(matrix(EShrinkage, ncol = ESubPops))
-  names(EShrinkage) <- nams
-  EShrinkageS <- as.data.frame(matrix(EShrinkageS, ncol = ESubPops))
-  names(EShrinkageS) <- nams
-  
-  EpsShrinkage <- EShrinkage
+  Shrinkage   <- asShrinkage(f$shrink)
+  ShrinkageS  <- asShrinkage(shrinkageString(f$shrink))
+  EShrinkage  <- asShrinkage(f$epsshrink)
+  EShrinkageS <- asShrinkage(shrinkageString(f$epsshrink))
   
   
   if (!is.null(f$seomegas)) {
@@ -924,7 +905,7 @@ rnm <-
       )
   }
   
-  names(EPSDs)[5] <- '100*sqrt(Omega)'
+  names(EPSDs)[5] <- '100*sqrt(Sigma)'
   names(EPSDs)[seq(6, dim(EPSDs)[2])] <- nams
   
   

@@ -491,3 +491,35 @@ test_that("calc_derived_*() warns about flip-flop kinetics once", {
   expect_length(w, 1)
   expect_match(w, "Flip-flop")
 })
+
+test_that("concentrations are matched element by element when times and parameters are vectors", {
+  disposition <- list(
+    "1cmt" = list(CL = c(2, 4, 6, 8), V = c(10, 20, 30, 40)),
+    "2cmt" = list(CL = c(2, 4, 6, 8), V1 = c(10, 20, 30, 40), V2 = 30, Q = c(1, 2, 3, 4)),
+    "3cmt" = list(CL = c(2, 4, 6, 8), V1 = c(10, 20, 30, 40), V2 = 30, V3 = 100, Q2 = c(1, 2, 3, 4), Q3 = 0.5)
+  )
+  input <- list(
+    infusion = list(tinf = c(2, 3, 4, 5)),
+    oral_0 = list(dur = c(2, 3, 4, 5)),
+    oral_0_lag = list(dur = c(2, 3, 4, 5), tlag = c(0.5, 1, 0.25, 0.75))
+  )
+  # Times during and after the input, in every position
+  times <- list(c(1, 8, 2, 9), c(8, 1, 9, 2), 2.5)
+
+  for (cmt in names(disposition)) {
+    for (regimen in names(input)) {
+      for (time in times) {
+        pars <- c(disposition[[cmt]], input[[regimen]], list(dose = c(100, 200, 300, 400)))
+        regimens <- list(sd = c(pars, list(t = time)), ss = c(pars, list(tad = time, tau = 12)))
+        for (type in names(regimens)) {
+          name <- paste("calc", type, cmt, "linear", regimen, sep = "_")
+          fun <- get(name, mode = "function")
+          args <- regimens[[type]]
+          one_by_one <- do.call(mapply, c(list(FUN = fun), args))
+          expect_no_warning(together <- do.call(fun, args))
+          expect_equal(together, one_by_one, info = name)
+        }
+      }
+    }
+  }
+})

@@ -124,11 +124,9 @@ summarize_categorical <- function(dat, field, label, cutoff, sig, by, navars, mt
         } else {
           grp_x <- x[grp$key == .x]
         }
-        grp_counts <- table(grp_x, useNA = "ifany")
-        grp_total <- sum(grp_counts)
-        cnt <- grp_counts[as.character(lvl)]
-        if (is.na(cnt)) cnt <- 0
-        format_cat_value(cnt, grp_total)
+        # Count by level position: the missing level cannot be looked up by name
+        cnt <- sum(as.integer(grp_x) == j)
+        format_cat_value(cnt, length(grp_x))
       })
       rows[[j + 1]] <- c(Variable = lvl_val, stats::setNames(row_vals, by_levels))
       names(rows)[j + 1] <- NULL

@@ -36,13 +36,7 @@ get_shrinkage <- function (x, output = "eta", type="sd", sigdig = 3, est.step=NU
   etavr <- NA
   epsvr <- NA
   
-  if(is.null(est.step)) {
-    no_steps <- sum(stringr::str_count(names(x$nonmem$problem), "estimation"))
-  } else {
-    no_steps <- est.step
-  }
-  
-  ind_est  <- match("estimation", names(x$nonmem$problem))-1+no_steps
+  ind_est <- find_estimation(x, est.step)
   
   if(!is.null(x$nonmem$problem[[ind_est]]$etashrink)) {
     

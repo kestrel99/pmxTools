@@ -15,7 +15,8 @@ datamap(
   max_time = 500,
   time_unit = "d",
   line_color = "#B1B1B1",
-  show_lines = TRUE
+  show_lines = TRUE,
+  input_unit = c("h", "d")
 )
 }
 \arguments{
@@ -51,11 +52,14 @@ If NULL, uses default NONMEM EVID events with doses (1) and observations (0).}
 
 \item{max_time}{Maximum time to display on y-axis (defaults to 500).}
 
-\item{time_unit}{Unit for time axis label ("d" for days, "h" for hours, defaults to "d").}
+\item{time_unit}{Unit for the time axis ("d" for days, "h" for hours, defaults to "d").}
 
 \item{line_color}{Color for connecting lines (defaults to "#B1B1B1").}
 
 \item{show_lines}{Logical, whether to show connecting lines (defaults to TRUE).}
+
+\item{input_unit}{Unit of the \code{time} column in \code{dat} ("h" for hours, "d" for days, defaults to "h").
+Times are converted from this unit to \code{time_unit} for plotting.}
 }
 \value{
 A ggplot2 object showing individual data records over time.
@@ -81,5 +85,9 @@ events <- list(
   pk = list(value = 0, label = "PK", color = "#333333", shape = 1, size = 1)
 )
 datamap(sample_data, events = events)
+
+# With times recorded in days
+sample_days <- transform(sample_data, TIME = TIME / 24)
+datamap(sample_days, input_unit = "d")
 
 }

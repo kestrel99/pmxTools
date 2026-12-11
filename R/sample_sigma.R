@@ -27,5 +27,7 @@ sample_sigma <- function(nmRun, n, seed) {
   sigmas <- get_sigma(nmOutput)
 
   mu   <- rep(0, times=ncol(sigmas))
-  as.data.frame(MASS::mvrnorm(n=n, mu, Sigma=sigmas))
+  draws <- MASS::mvrnorm(n=n, mu, Sigma=sigmas)
+  # mvrnorm() returns a vector for a single draw
+  as.data.frame(matrix(draws, nrow=n, dimnames=list(NULL, colnames(sigmas))))
 }

@@ -17,6 +17,9 @@
 #' _rse_ returns a vector of `THETA` relative standard errors (`se/est*100`).
 #' _95ci_ returns a vector of the asymptotic 95% confidence intervals for the elements of `THETA` (`est +/- 1.96*se`).
 #' _all_ returns all available `THETA` information as a list of named vectors.
+#'
+#' Standard errors, relative standard errors and confidence intervals are `NA` for fixed `THETA`s,
+#' and for all `THETA`s (with a warning) if the run had no successful covariance step.
 #' 
 #' @seealso NONMEM (\url{https://www.iconplc.com/solutions/technologies/nonmem})
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
@@ -35,37 +38,38 @@ get_theta <- function(x, output="est", sigdig=6, sep="-", est.step=NULL) {
     stop("Please select a valid output option (est, se, rse, 95ci, all).")
   }
 
-  if(is.null(est.step)) {
-    no_steps <- sum(stringr::str_count(names(x$nonmem$problem), "estimation"))
-  } else {
-    no_steps <- est.step
-  }
-  
-  ind_est  <- match("estimation", names(x$nonmem$problem))-1+no_steps
+  ind_est <- find_estimation(x, est.step, needs = "theta")
   
   if(output=="est") {
     out <- signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$theta)), sigdig)
     names(out) <- paste("THETA", 1:length(x$nonmem$problem[[ind_est]]$theta), sep="")
   }
 
+  x$nonmem$problem[[ind_est]] <- fill_missing_se(x$nonmem$problem[[ind_est]], "theta", output)
+
+  # NONMEM reports the SE of a fixed THETA as 1E+10
+  thetase <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$thetase))
+  thetase[thetase == 1e+10] <- NA
+
   if(output=="se") {
-    out <- signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$thetase)), sigdig)
+    out <- signif(thetase, sigdig)
     names(out) <- paste("THETA", 1:length(x$nonmem$problem[[ind_est]]$theta), sep="")
   }
 
   if(output=="rse") {
     est <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$theta))
-    se  <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$thetase))
+    se  <- thetase
     out <- signif(abs(se/est*100), sigdig)
     names(out) <- paste("THETA", 1:length(x$nonmem$problem[[ind_est]]$theta), sep="")
   }
 
   if(output=="95ci") {
     est <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$theta))
-    se  <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$thetase))
+    se  <- thetase
     outup <- fmt_signif(est + 1.96*se, digits=sigdig)
     outlo <- fmt_signif(est - 1.96*se, digits=sigdig)
     out <- paste(outlo, outup, sep=sep)
+    out[is.na(se)] <- NA
     names(out) <- paste("THETA", 1:length(x$nonmem$problem[[ind_est]]$theta), sep="")
   }
 
@@ -75,19 +79,20 @@ get_theta <- function(x, output="est", sigdig=6, sep="-", est.step=NULL) {
     out$Theta <- signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$theta)), sigdig)
     names(out$Theta) <- paste("THETA", 1:length(x$nonmem$problem[[ind_est]]$theta), sep="")
 
-    out$ThetaSE <- signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$thetase)), sigdig)
+    out$ThetaSE <- signif(thetase, sigdig)
     names(out$ThetaSE) <- paste("THETA", 1:length(x$nonmem$problem[[ind_est]]$theta), sep="")
 
     est <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$theta))
-    se  <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$thetase))
+    se  <- thetase
     out$ThetaRSE <- signif(abs(se/est*100), sigdig)
     names(out$ThetaRSE) <- paste("THETA", 1:length(x$nonmem$problem[[ind_est]]$theta), sep="")
 
     est <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$theta))
-    se  <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$thetase))
+    se  <- thetase
     outup <- fmt_signif(est + 1.96*se, digits=sigdig)
     outlo <- fmt_signif(est - 1.96*se, digits=sigdig)
     out$Theta95CI <- paste(outlo, outup, sep=sep)
+    out$Theta95CI[is.na(se)] <- NA
     names(out$Theta95CI) <- paste("THETA", 1:length(x$nonmem$problem[[ind_est]]$theta), sep="")
   }
 

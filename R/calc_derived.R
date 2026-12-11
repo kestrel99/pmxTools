@@ -491,7 +491,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     # IV bolus
     if(is.null(dur) & is.null(ka) & is.null(tlag) & is.null(tinf)) {
       message("2-compartment bolus detected.")
-      peak <- find_peak(function(t) calc_sd_2cmt_linear_bolus(t=t, dose=dose, CL=CL, V1=V1, V2=V2, Q=Q), tend = tend, step = step,
+      peak <- find_peak(function(t) calc_sd_2cmt_linear_bolus(t=t, dose=dose, CL=CL, V1=V1, V2=V2, Q2=Q2), tend = tend, step = step,
                         dose = dose, at = c(tinf, tlag, sum(tlag, dur)))
       Cmax <- peak$Cmax
       Tmax <- peak$Tmax
@@ -499,7 +499,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     }
     if(is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
-      ss_conc <- function(t) calc_ss_2cmt_linear_bolus(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, Q=Q)
+      ss_conc <- function(t) calc_ss_2cmt_linear_bolus(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, Q2=Q2)
       C <- quiet_flipflop(ss_conc(t))
       Cmaxss <- max(C)
       AUCtau  <- dose/CL
@@ -510,7 +510,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     # IV infusion
     if(is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tinf)) {
       message("2-compartment infusion detected.")
-      peak <- find_peak(function(t) calc_sd_2cmt_linear_infusion(t=t, dose=dose, CL=CL, V1=V1, V2=V2, Q=Q, tinf = tinf), tend = tend, step = step,
+      peak <- find_peak(function(t) calc_sd_2cmt_linear_infusion(t=t, dose=dose, CL=CL, V1=V1, V2=V2, Q2=Q2, tinf = tinf), tend = tend, step = step,
                         dose = dose, at = c(tinf, tlag, sum(tlag, dur)))
       Cmax <- peak$Cmax
       Tmax <- peak$Tmax
@@ -518,7 +518,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     }
     if(is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & !is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
-      ss_conc <- function(t) calc_ss_2cmt_linear_infusion(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, Q=Q, tinf=tinf)
+      ss_conc <- function(t) calc_ss_2cmt_linear_infusion(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, Q2=Q2, tinf=tinf)
       C <- quiet_flipflop(ss_conc(t))
       Cmaxss <- max(C)
       AUCtau  <- dose/CL
@@ -528,7 +528,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     # oral first-order
     if(is.null(dur) & !is.null(ka) & is.null(tlag) & is.null(tinf)) {
       message("2-compartment first-order oral detected.")
-      peak <- find_peak(function(t) calc_sd_2cmt_linear_oral_1(t=t, dose=dose, ka=ka, CL=CL, V1=V1, V2=V2, Q=Q), tend = tend, step = step,
+      peak <- find_peak(function(t) calc_sd_2cmt_linear_oral_1(t=t, dose=dose, ka=ka, CL=CL, V1=V1, V2=V2, Q2=Q2), tend = tend, step = step,
                         dose = dose, at = c(tinf, tlag, sum(tlag, dur)))
       Cmax <- peak$Cmax
       Tmax <- peak$Tmax
@@ -536,7 +536,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     }
     if(is.null(dur) & !is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
-      ss_conc <- function(t) calc_ss_2cmt_linear_oral_1(tad = t, dose=dose, tau=tau, ka=ka, CL=CL, V1=V1, V2=V2, Q=Q)
+      ss_conc <- function(t) calc_ss_2cmt_linear_oral_1(tad = t, dose=dose, tau=tau, ka=ka, CL=CL, V1=V1, V2=V2, Q2=Q2)
       C <- quiet_flipflop(ss_conc(t))
       Cmaxss <- max(C)
       AUCtau  <- dose/CL
@@ -546,7 +546,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     # oral first-order lag
     if(is.null(dur) & !is.null(ka) & !is.null(tlag) & is.null(tinf)) {
       message("2-compartment first-order oral with lag time detected.")
-      peak <- find_peak(function(t) calc_sd_2cmt_linear_oral_1_lag(t=t, dose=dose, ka=ka, CL=CL, V1=V1, V2=V2, Q=Q, tlag=tlag), tend = tend, step = step,
+      peak <- find_peak(function(t) calc_sd_2cmt_linear_oral_1_lag(t=t, dose=dose, ka=ka, CL=CL, V1=V1, V2=V2, Q2=Q2, tlag=tlag), tend = tend, step = step,
                         dose = dose, at = c(tinf, tlag, sum(tlag, dur)))
       Cmax <- peak$Cmax
       Tmax <- peak$Tmax
@@ -554,7 +554,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     }
     if(is.null(dur) & !is.null(ka) & !is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
-      ss_conc <- function(t) calc_ss_2cmt_linear_oral_1_lag(tad = t, dose=dose, tau=tau, ka=ka, CL=CL, V1=V1, V2=V2, Q=Q, tlag=tlag)
+      ss_conc <- function(t) calc_ss_2cmt_linear_oral_1_lag(tad = t, dose=dose, tau=tau, ka=ka, CL=CL, V1=V1, V2=V2, Q2=Q2, tlag=tlag)
       C <- quiet_flipflop(ss_conc(t))
       Cmaxss <- max(C)
       AUCtau  <- dose/CL
@@ -564,7 +564,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     # oral zero-order
     if(!is.null(dur) & is.null(ka) & is.null(tlag) & is.null(tinf)) {
       message("2-compartment zero-order oral detected.")
-      peak <- find_peak(function(t) calc_sd_2cmt_linear_oral_0(t=t, dose=dose, CL=CL, V1=V1, V2=V2, Q=Q, dur=dur), tend = tend, step = step,
+      peak <- find_peak(function(t) calc_sd_2cmt_linear_oral_0(t=t, dose=dose, CL=CL, V1=V1, V2=V2, Q2=Q2, dur=dur), tend = tend, step = step,
                         dose = dose, at = c(tinf, tlag, sum(tlag, dur)))
       Cmax <- peak$Cmax
       Tmax <- peak$Tmax
@@ -572,7 +572,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     }
     if(!is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
-      ss_conc <- function(t) calc_ss_2cmt_linear_oral_0(tad = t, dose=dose, tau=tau, dur=dur, CL=CL, V1=V1, V2=V2, Q=Q)
+      ss_conc <- function(t) calc_ss_2cmt_linear_oral_0(tad = t, dose=dose, tau=tau, dur=dur, CL=CL, V1=V1, V2=V2, Q2=Q2)
       C <- quiet_flipflop(ss_conc(t))
       Cmaxss <- max(C)
       AUCtau  <- dose/CL
@@ -582,7 +582,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     # oral zero-order lag
     if(!is.null(dur) & is.null(ka) & !is.null(tlag) & is.null(tinf)) {
       message("2-compartment zero-order oral with lag time detected.")
-      peak <- find_peak(function(t) calc_sd_2cmt_linear_oral_0_lag(t=t, dose=dose, CL=CL, V1=V1, V2=V2, Q=Q, tlag=tlag, dur=dur), tend = tend, step = step,
+      peak <- find_peak(function(t) calc_sd_2cmt_linear_oral_0_lag(t=t, dose=dose, CL=CL, V1=V1, V2=V2, Q2=Q2, tlag=tlag, dur=dur), tend = tend, step = step,
                         dose = dose, at = c(tinf, tlag, sum(tlag, dur)))
       Cmax <- peak$Cmax
       Tmax <- peak$Tmax
@@ -590,7 +590,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     }
     if(!is.null(dur) & is.null(ka) & !is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
-      ss_conc <- function(t) calc_ss_2cmt_linear_oral_0_lag(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, Q=Q, tlag=tlag, dur=dur)
+      ss_conc <- function(t) calc_ss_2cmt_linear_oral_0_lag(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, Q2=Q2, tlag=tlag, dur=dur)
       C <- quiet_flipflop(ss_conc(t))
       Cmaxss <- max(C)
       AUCtau  <- dose/CL

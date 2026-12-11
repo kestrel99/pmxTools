@@ -1708,7 +1708,7 @@
       2   2   0.0922  0.0122 13.2%           30.4%      1.5%
       
       $EpsString
-        Epsilon Estimate      SE CV 100*sqrt(Omega) Shrinkage
+        Epsilon Estimate      SE CV 100*sqrt(Sigma) Shrinkage
       1       1     1.00 (Fixed)                         5.2%
       
       $RunTime
@@ -1833,12 +1833,12 @@
       [1] "\nLicense Registered to: Occams\nExpiration Date:    14 JUN 2021\nCurrent Date:        4 FEB 2021\nDays until program expires : 130\n"
       
       $prob_times
-                      startTime                stopTime elapsedTime
-      1 2021-02-04T17:29:31.574 2021-02-04T17:29:31.574       7.266
+                      startTime                stopTime elapsedTime cpuTime
+      1 2021-02-04T17:29:28.815 2021-02-04T17:29:31.574       2.759   7.266
       
       $prob_info
         nRecords nOBS nIND nTHETA nOMEGA nSIGMA COV_STEP_OMITTED COV_MATRIX
-      1     2400 2276  120      3     NA      1               NO        rsr
+      1     2400 2276  120      3      2      1               NO        rsr
       
       $est_info
         final_objective_function estimation_method

@@ -72,8 +72,9 @@ calc_sd_2cmt_linear_infusion <- function(t, dose, tinf, ...) {
   ### C(t) after single dose - eq 1.36 p. 22
   Ct <- (dose/tinf) * (((A/param$alpha) * (((1 - exp(-param$alpha * tinf)) * (exp(-param$alpha * (t-tinf)))))) +
                          ((B/param$beta) * (((1 - exp(-param$beta * tinf)) * (exp(-param$beta * (t-tinf)))))))
-  Ct[t <= tinf] <- (dose/tinf) * (((A/param$alpha) * (1 - exp(-param$alpha * t[t <= tinf]))) +
-                                    ((B/param$beta) * (1 - exp(-param$beta * t[t <= tinf]))))
+  during <- (dose/tinf) * (((A/param$alpha) * (1 - exp(-param$alpha * t))) +
+                                    ((B/param$beta) * (1 - exp(-param$beta * t))))
+  Ct <- piecewise_conc(t <= tinf, during, Ct)
   Ct
 }
 
@@ -93,8 +94,9 @@ calc_sd_2cmt_linear_oral_0_lag <- function(t, dose, dur, ...) {
   Ct <- (dose / dur) * (((A / param$alpha) * (1 - exp(-param$alpha * dur)) * exp(-param$alpha * (t - param$tlag - dur))) +
                           ((B / param$beta) * (1 - exp(-param$beta * dur)) * exp(-param$beta * (t - param$tlag - dur))))
   Ct[t < param$tlag] <- 0
-  Ct[t >= param$tlag & t < (dur+param$tlag)] <- (dose / dur) * ((A / param$alpha) * (1 - exp(-param$alpha * (t[t >= param$tlag & t < (dur+param$tlag)] - param$tlag))) +
-                                                     (B / param$beta) * (1 - exp(-param$beta * (t[t >= param$tlag & t < (dur+param$tlag)] - param$tlag))))
+  during <- (dose / dur) * ((A / param$alpha) * (1 - exp(-param$alpha * (t - param$tlag))) +
+                                                     (B / param$beta) * (1 - exp(-param$beta * (t - param$tlag))))
+  Ct <- piecewise_conc(t >= param$tlag & t < (dur+param$tlag), during, Ct)
   Ct
 }
 
@@ -132,8 +134,9 @@ calc_sd_2cmt_linear_oral_0 <- function(t, dose, dur, ...) {
   ### C(t) after single dose - eq 1.51 p. 29
   Ct <- (dose / dur) * (((A / param$alpha) * (1 - exp(-param$alpha * dur)) * exp(-param$alpha * (t - dur))) +
                           ((B / param$beta) * (1 - exp(-param$beta * dur)) * exp(-param$beta * (t - dur))))
-  Ct[t < dur] <- (dose / dur) * ((A / param$alpha) * (1 - exp(-param$alpha * t[t < dur])) +
-                                   (B / param$beta) * (1 - exp(-param$beta * t[t < dur])))
+  during <- (dose / dur) * ((A / param$alpha) * (1 - exp(-param$alpha * t)) +
+                                   (B / param$beta) * (1 - exp(-param$beta * t)))
+  Ct <- piecewise_conc(t < dur, during, Ct)
   Ct
 }
 
@@ -235,22 +238,23 @@ calc_ss_2cmt_linear_oral_0 <- function(tad, tau, dose, dur, ...) {
   c1b2 <- exp(-param$beta * (tad - dur))
   c1b3 <- 1 - exp(-param$beta * tau)
   
-  c2a1 <- 1 - exp(-param$alpha * tad[tad < dur])
+  c2a1 <- 1 - exp(-param$alpha * tad)
   c2a2 <- exp(-param$alpha * tau)
   c2a3 <- 1 - exp(-param$alpha * dur)
-  c2a4 <- exp(-param$alpha * (tad[tad < dur] - dur))
+  c2a4 <- exp(-param$alpha * (tad - dur))
   c2a5 <- 1 - exp(-param$alpha * tau)
   
-  c2b1 <- 1 - exp(-param$beta * tad[tad < dur])
+  c2b1 <- 1 - exp(-param$beta * tad)
   c2b2 <- exp(-param$beta * tau)
   c2b3 <- 1 - exp(-param$beta * dur)
-  c2b4 <- exp(-param$beta * (tad[tad < dur] - dur))
+  c2b4 <- exp(-param$beta * (tad - dur))
   c2b5 <- 1 - exp(-param$beta * tau)
   
   Ct <- c1 * ((ca1 * ((c1a1 * c1a2) / c1a3)) +
                 (cb1 * ((c1b1 * c1b2) / c1b3)))
-  Ct[tad < dur] <- c1 * ((ca1 * (c2a1 + c2a2*((c2a3 * c2a4)/c2a5))) +
+  during <- c1 * ((ca1 * (c2a1 + c2a2*((c2a3 * c2a4)/c2a5))) +
                            (cb1 * (c2b1 + c2b2*((c2b3 * c2b4)/c2b5))))
+  Ct <- piecewise_conc(tad < dur, during, Ct)
   Ct
 }
 

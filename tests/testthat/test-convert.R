@@ -184,3 +184,20 @@ test_that("derived AUCtau values are plain numbers", {
   expect_null(attributes(t3$AUCtau))
   expect_null(attributes(t3$AUCtau_dose_normalized))
 })
+
+test_that("calc_derived_2cpt() calculates NCA parameters with Q2 as it does with Q", {
+  regimens <- list(
+    list(), list(tinf = 2), list(ka = 1), list(ka = 1, tlag = 0.5), list(dur = 2), list(dur = 2, tlag = 0.5)
+  )
+  for (regimen in regimens) {
+    args <- c(list(CL = 16, V1 = 25, V2 = 50, dose = 100, tau = 12), regimen)
+    suppressMessages({
+      with_q <- do.call(calc_derived_2cpt, c(args, Q = 0.5))
+      expect_equal(do.call(calc_derived_2cpt, c(args, Q2 = 0.5)), with_q)
+      expect_equal(do.call(calc_derived, c(args, Q2 = 0.5)), with_q)
+    })
+    expect_true(all(c("Cmax", "Cmaxss") %in% names(with_q)))
+  }
+  vec <- suppressMessages(calc_derived_2cpt(CL = c(16, 8), V1 = 25, V2 = 50, Q2 = c(0.5, 1), dose = 100))
+  expect_length(vec$Cmax, 2)
+})

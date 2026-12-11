@@ -56,6 +56,22 @@ test_that("get_theta", {
   )
 })
 
+test_that("get_theta() reports no uncertainty for fixed THETAs", {
+  fixed <- nm1
+  step <- which(names(fixed$nonmem$problem) == "estimation")
+  fixed$nonmem$problem[[step]]$thetase[[2]] <- list("1.000000000000000E+10")
+
+  expect_equal(is.na(get_theta(fixed, "se")), c(THETA1 = FALSE, THETA2 = TRUE, THETA3 = FALSE))
+  expect_equal(is.na(get_theta(fixed, "rse")), c(THETA1 = FALSE, THETA2 = TRUE, THETA3 = FALSE))
+  expect_equal(is.na(get_theta(fixed, "95ci")), c(THETA1 = FALSE, THETA2 = TRUE, THETA3 = FALSE))
+  all <- get_theta(fixed, "all")
+  expect_equal(all$ThetaSE[["THETA2"]], NA_real_)
+  expect_equal(all$ThetaRSE[["THETA2"]], NA_real_)
+  expect_equal(all$Theta95CI[["THETA2"]], NA_character_)
+  expect_equal(all$Theta, get_theta(nm1))
+  expect_true(is.na(get_est_table(fixed)$CI95[2]))
+})
+
 test_that("get_omega", {
   expect_equal(
     get_omega(nm1),
@@ -153,6 +169,52 @@ test_that("get_est_table", {
   )
 })
 
+test_that("get_theta(), get_omega() and get_sigma() work without a covariance step", {
+  no_cov <- nm1
+  step <- which(names(no_cov$nonmem$problem) == "estimation")
+  no_cov$nonmem$problem[[step]][c("thetase", "omegase", "sigmase", "omegacse", "sigmacse")] <- NULL
+  getters <- list(get_theta, get_omega, get_sigma)
+
+  for (get in getters) {
+    # Estimates need no standard errors
+    expect_no_warning(est <- get(no_cov))
+    expect_equal(est, get(nm1))
+
+    for (output in c("se", "rse", "95ci")) {
+      expect_warning(res <- get(no_cov, output), "No standard errors")
+      expect_true(all(is.na(res)), info = output)
+      expect_equal(attributes(res), attributes(get(nm1, output)), info = output)
+    }
+
+    expect_warning(all <- get(no_cov, "all"), "No standard errors")
+    full <- get(nm1, "all")
+    expect_named(all, names(full))
+    uncertain <- grepl("SE$|95CI$", names(all))
+    expect_equal(all[!uncertain], full[!uncertain])
+    expect_true(all(is.na(unlist(all[uncertain]))))
+  }
+  for (get in getters[-1]) {
+    expect_no_warning(cor <- get(no_cov, "cor"))
+    expect_equal(cor, get(nm1, "cor"))
+    expect_warning(cse <- get(no_cov, "cse"), "No standard errors")
+    expect_true(all(is.na(cse)))
+  }
+})
+
+test_that("get_est_table() works without a covariance step", {
+  no_cov <- nm1
+  step <- which(names(no_cov$nonmem$problem) == "estimation")
+  no_cov$nonmem$problem[[step]][c("thetase", "omegase", "sigmase", "omegacse", "sigmacse")] <- NULL
+
+  expect_warning(tab <- get_est_table(no_cov), "No standard errors found")
+
+  full <- get_est_table(nm1)
+  expect_equal(tab[c("Parameter", "Estimate", "Shrinkage")], full[c("Parameter", "Estimate", "Shrinkage")])
+  expect_true(all(is.na(tab$RSE)))
+  expect_true(all(is.na(tab$CI95)))
+  expect_no_warning(get_est_table(nm1))
+})
+
 test_that("get_probinfo", {
   expect_snapshot(
     get_probinfo(nm1),
@@ -237,4 +299,126 @@ test_that("sample_uncert() returns one row for a single draw", {
   samp <- suppressMessages(sample_uncert(test_path("testData", "runR001.xml"), n = 1, seed = 1))
   expect_equal(dim(samp), c(1, 7))
   expect_equal(names(samp)[1], "THETA1")
+})
+
+test_that("rnm() works without the shrinkage file, control stream or covariance step", {
+  dir <- withr::local_tempdir()
+  run <- function() rnm("001", prefix = "runR", pathNM = dir, ext = ".res", extmod = ".ctl")
+  file.copy(Sys.glob("testData/runR001.*"), dir)
+  full <- run()
+
+  file.remove(file.path(dir, "runR001.ctl"))
+  expect_warning(no_ctl <- run(), "Could not find the control stream")
+  expect_equal(no_ctl$Theta$Parameter, c("THETA1", "THETA2", "THETA3"))
+  expect_equal(no_ctl$Theta$Estimate, full$Theta$Estimate)
+  file.copy("testData/runR001.ctl", dir)
+
+  file.remove(file.path(dir, "runR001.shk"))
+  expect_warning(no_shk <- run(), "Could not find the shrinkage file")
+  expect_equal(dim(no_shk$Eta), dim(full$Eta))
+  expect_equal(no_shk$Eta$SE, full$Eta$SE)
+  expect_true(all(is.na(no_shk$Eta$Shrinkage)))
+  expect_true(all(is.na(no_shk$Epsilon$Shrinkage)))
+
+  file.remove(file.path(dir, c("runR001.cov", "runR001.cor")))
+  ext <- file.path(dir, "runR001.ext")
+  writeLines(grep("^ *-100000000[1-9]", readLines(ext), value = TRUE, invert = TRUE), ext)
+  no_cov <- suppressWarnings(run())
+  expect_equal(no_cov$Theta$Estimate, full$Theta$Estimate)
+  expect_true(all(is.na(no_cov$Theta$SE)))
+})
+
+test_that("get_est_table() uses sigdig", {
+  tab <- get_est_table(nm1, sigdig = 5)
+
+  expect_equal(tab$Estimate[1:3], as.numeric(get_theta(nm1, sigdig = 5)))
+  expect_equal(tab$RSE[1:3], as.numeric(get_theta(nm1, "rse", sigdig = 5)))
+  expect_equal(tab$CI95[1:3], unname(get_theta(nm1, "95ci", sigdig = 5)))
+  expect_equal(tab$Shrinkage[4], as.character(get_shrinkage(nm1, sigdig = 5)[[1]]))
+})
+
+test_that("get_probinfo() counts OMEGAs and SIGMAs and reports run times", {
+  info <- get_probinfo(nm1)
+  expect_equal(info$prob_info$nOMEGA, 2)
+  expect_equal(info$prob_info$nSIGMA, 1)
+  expect_equal(info$prob_times$startTime, unlist(nm1$start_datetime))
+  # From 17:29:28.815 to 17:29:31.574
+  expect_equal(info$prob_times$elapsedTime, 2.759)
+  expect_equal(info$prob_times$cpuTime, 7.266)
+
+  # A run past midnight
+  late <- nm1
+  late$start_datetime <- list("2021-02-04T23:59:50.000")
+  late$stop_datetime <- list("2021-02-05T00:00:15.500")
+  expect_equal(get_probinfo(late)$prob_times$elapsedTime, 25.5)
+})
+
+test_that("sample_omega() and sample_sigma() return one row when n = 1", {
+  for (sampler in list(sample_omega, sample_sigma)) {
+    one <- suppressMessages(sampler("testData/runR001.xml", n = 1, seed = 1))
+    many <- suppressMessages(sampler("testData/runR001.xml", n = 3, seed = 1))
+    expect_equal(nrow(one), 1)
+    expect_named(one, names(many))
+  }
+})
+
+test_that("the OFV of SAEM and Bayes runs is read", {
+  dir <- withr::local_tempdir()
+  file.copy(Sys.glob("testData/runR001.*"), dir)
+  ext <- file.path(dir, "runR001.ext")
+  original <- readLines(ext)
+
+  for (column in c("SAEMOBJ", "MCMCOBJ")) {
+    writeLines(sub(" OBJ *$", paste0(" ", column), original), ext)
+    expect_equal(read_nmext("runR001", ".res", directory = dir, quiet = TRUE)$OFV, -4126.11481640313)
+    expect_equal(rnm("001", prefix = "runR", pathNM = dir, ext = ".res", extmod = ".ctl")$OFV, -4126.11481640313)
+  }
+})
+
+test_that("rnm() gives each EPS its own shrinkage", {
+  dir <- withr::local_tempdir()
+  file.copy(file.path("testData", paste0("runR001.", c("res", "ctl", "ext", "shk"))), dir)
+  # Add SIGMA(2,1) and SIGMA(2,2) to the run
+  ext <- file.path(dir, "runR001.ext")
+  lines <- readLines(ext)
+  header <- grepl("ITERATION +THETA1", lines)
+  lines[header] <- sub("SIGMA(1,1)", "SIGMA(1,1) SIGMA(2,1) SIGMA(2,2)", lines[header], fixed = TRUE)
+  values <- grepl("^ +-?[0-9]", lines)
+  lines[values] <- sub("^( *(\\S+ +){5})", "\\1 0.0 0.5 ", lines[values])
+  writeLines(lines, ext)
+  shk <- file.path(dir, "runR001.shk")
+  original <- sub("5.22027E+00  0.00000E+00", "5.22027E+00  7.50000E+00", readLines(shk), fixed = TRUE)
+  writeLines(original, shk)
+  run <- function() suppressWarnings(rnm("001", prefix = "runR", pathNM = dir, ext = ".res", extmod = ".ctl"))
+
+  res <- run()
+  expect_equal(res$Epsilon$Estimate, c(1, 0.5))
+  expect_equal(res$Epsilon$Shrinkage, c(5.22027, 7.5))
+  expect_named(res$EpsString[5], "100*sqrt(Sigma)")
+  expect_equal(res$EpsString$Shrinkage, c("5.2%", "7.5%"))
+  expect_equal(res$Eta$Shrinkage, c(1.37216, 1.46175))
+
+  # An EPS without a value does not take another's place
+  writeLines(sub("5.22027E+00", "0.00000E+00", original, fixed = TRUE), shk)
+  expect_equal(run()$Epsilon$Shrinkage, c(NA, 7.5))
+
+  # A mixture model has a shrinkage for each subpopulation
+  pop2 <- sub("^( +[0-9]+ +)1 ", "\\12 ", original[-(1:2)])
+  pop2 <- sub("5.22027E+00", "6.00000E+00", pop2, fixed = TRUE)
+  writeLines(c(original, pop2), shk)
+  mix <- run()
+  expect_equal(unname(as.list(mix$Epsilon[6:7])), list(c(5.22027, 7.5), c(6, 7.5)))
+  expect_named(mix$EpsString[6:7], c("Shrink Pop1", "Shrink Pop2"))
+  expect_named(mix$EtaString[6:7], c("Shrink Pop1", "Shrink Pop2"))
+})
+
+test_that("read_nm_all(quiet = TRUE) prints no messages", {
+  dir <- withr::local_tempdir()
+  file.copy(Sys.glob("testData/runR001.*"), dir)
+  writeLines(c("TABLE NO.  1", " ID TIME DV", " 1 0 0", " 1 1 5"), file.path(dir, "sdtab001"))
+
+  expect_no_message(
+    res <- suppressWarnings(read_nm_all("001", run_prefix = "runR", directory = dir, quiet = TRUE, fileExt = ".res"))
+  )
+  expect_equal(res$tables$DV, c(0, 5))
 })

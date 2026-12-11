@@ -25,3 +25,15 @@ dispatch_regimen <- function(prefix, args, dur = NULL, tinf = NULL, ...) {
   fun <- get(paste0(prefix, "_linear_", regimen), mode = "function")
   do.call(fun, c(args, Filter(Negate(is.null), list(dur = dur, tinf = tinf)), dots))
 }
+
+# Concentrations from a two-part solution: `during` where `input_on` is TRUE,
+# and `after` elsewhere. Both parts are calculated for every time, so that
+# vectors of times and parameters stay matched element by element.
+piecewise_conc <- function(input_on, during, after) {
+  n <- max(length(input_on), length(during), length(after))
+  during <- rep_len(during, n)
+  after <- rep_len(after, n)
+  input_on <- rep_len(input_on, n)
+  after[input_on] <- during[input_on]
+  after
+}

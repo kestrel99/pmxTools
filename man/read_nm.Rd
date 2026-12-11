@@ -7,7 +7,9 @@
 read_nm(fileName, directory = NULL, quiet = FALSE, ...)
 }
 \arguments{
-\item{fileName}{A NONMEM XML output file (e.g. "run315.xml").}
+\item{fileName}{A NONMEM XML output file (e.g. "run315.xml"). The extension
+can be left out, and if another of the run's files is given (e.g.
+"run315.lst"), the XML file beside it is read.}
 
 \item{directory}{The directory to look for files within.  If NULL, uses the
 current directory.}
@@ -17,10 +19,25 @@ current directory.}
 \item{...}{Passed to each of the read functions (ignored in the functions).}
 }
 \value{
-A list of lists corresponding to a NONMEM output object.
+A list of lists corresponding to a NONMEM output object, or
+\code{NULL}, with a warning, if the file is missing or is not valid XML.
 }
 \description{
 Read NONMEM 7.2+ output into a list of lists.
+}
+\details{
+NONMEM copies the control stream into its XML output, which it labels
+as ASCII. Files containing other characters (e.g. in comments) are read as
+UTF-8 if they are valid UTF-8, and as Latin-1 otherwise. Control characters,
+which are not allowed in XML, are dropped.
+
+A file from a run that is still in progress, or was interrupted, is usually
+incomplete and cannot be read. \code{\link{read_nmext}} and
+\code{\link{read_nmcov}} may be able to read the run's estimates and
+covariance matrix from its other output files.
+
+If the run has more than one \code{$PROBLEM}, the \code{get_*()} functions
+report the first only, and \code{read_nm} gives a warning.
 }
 \examples{
 \dontrun{

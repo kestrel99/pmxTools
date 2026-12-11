@@ -15,8 +15,8 @@ get_probinfo(x, sigdig = 6, est.step = NULL)
 }
 \value{
 A list with elements \code{prob_title}, \code{prog_info},
-\code{lic_info}, \code{prob_times} (data frame of start, stop and elapsed
-times), \code{prob_info} (data frame of data set and model dimensions) and
+\code{lic_info}, \code{prob_times} (data frame of start and stop times, with
+elapsed time and CPU time in seconds), \code{prob_info} (data frame of data set and model dimensions) and
 \code{est_info} (data frame of estimation results for \code{est.step}).
 }
 \description{

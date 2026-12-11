@@ -28,7 +28,7 @@ it is too close to the lloq.
 }
 \details{
 For ggplot2 scales.  This is not usually used directly.  See
-\code{blq_trans()} and \code{blq_log10_trans()} for the functions that are
+\code{blq_trans()} and \code{blq_log_trans()} for the functions that are
 more commonly used.
 }
 \examples{

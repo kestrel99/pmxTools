@@ -46,3 +46,8 @@ test_that("gcv", {
     info="The math is numerically accurate"
   )
 })
+
+test_that("gcv() handles missing values", {
+  expect_true(is.na(gcv(c(1, 2, NA))))
+  expect_equal(gcv(c(1, 2, NA), na.rm = TRUE), gcv(c(1, 2)))
+})

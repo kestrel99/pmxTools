@@ -27,5 +27,7 @@ sample_omega <- function(nmRun, n, seed) {
   omegas <- get_omega(nmOutput)
 
   mu   <- rep(0, times=ncol(omegas))
-  as.data.frame(MASS::mvrnorm(n=n, mu, Sigma=omegas))
+  draws <- MASS::mvrnorm(n=n, mu, Sigma=omegas)
+  # mvrnorm() returns a vector for a single draw
+  as.data.frame(matrix(draws, nrow=n, dimnames=list(NULL, colnames(omegas))))
 }

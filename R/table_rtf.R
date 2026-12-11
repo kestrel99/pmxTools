@@ -27,6 +27,10 @@ table_rtf <- function(df, outFile=NULL, rtfFile=TRUE, boldHeader=TRUE,
 
   if (!is.null(outFile)) sink(outFile)
 
+  # Cells are taken with df[k, i], which is only a single value in a plain data
+  # frame (a tibble or data.table returns a one-cell table)
+  if (is.data.frame(df)) df <- as.data.frame(df)
+
   df.nrow <- nrow(df)
   df.ncol <- ncol(df)
 

@@ -24,9 +24,11 @@
 #' @param group Column name for group identifier (optional, used for faceting).
 #' @param ysize Font size for y-axis text (defaults to 6).
 #' @param max_time Maximum time to display on y-axis (defaults to 500).
-#' @param time_unit Unit for time axis label ("d" for days, "h" for hours, defaults to "d").
+#' @param time_unit Unit for the time axis ("d" for days, "h" for hours, defaults to "d").
 #' @param line_color Color for connecting lines (defaults to "#B1B1B1").
 #' @param show_lines Logical, whether to show connecting lines (defaults to TRUE).
+#' @param input_unit Unit of the `time` column in `dat` ("h" for hours, "d" for days, defaults to "h").
+#'   Times are converted from this unit to `time_unit` for plotting.
 #'
 #' @return A ggplot2 object showing individual data records over time.
 #'
@@ -49,6 +51,10 @@
 #' )
 #' datamap(sample_data, events = events)
 #'
+#' # With times recorded in days
+#' sample_days <- transform(sample_data, TIME = TIME / 24)
+#' datamap(sample_days, input_unit = "d")
+#'
 #' @export
 datamap <- function(dat,
                     id = "ID",
@@ -60,7 +66,10 @@ datamap <- function(dat,
                     max_time = 500,
                     time_unit = "d",
                     line_color = "#B1B1B1",
-                    show_lines = TRUE) {
+                    show_lines = TRUE,
+                    input_unit = c("h", "d")) {
+
+  input_unit <- match.arg(input_unit)
 
   # Default event definitions
   if (is.null(events)) {
@@ -95,6 +104,7 @@ datamap <- function(dat,
   dat$TIME <- dat[[time]]
   dat$ID <- dat[[id]]
   dat$EVENT <- dat[[event]]
+  if (!is.null(group)) dat$GROUP <- dat[[group]]
 
   # Get unique event values in data
   present_events <- unique(dat$EVENT)
@@ -106,8 +116,10 @@ datamap <- function(dat,
     stop("No events found in data. Check 'event' column and 'events' values.")
   }
 
-  # Time formatting
-  time_divisor <- if (time_unit == "h") 1 else 24
+  # Time formatting: the divisor converts input_unit to time_unit
+  axis_unit <- if (time_unit == "h") "h" else "d"
+  hours_per <- c(h = 1, d = 24)
+  time_divisor <- hours_per[[axis_unit]] / hours_per[[input_unit]]
   time_label <- if (time_unit == "h") "Time (h)" else "Time (d)"
   time_breaks <- if (time_unit == "h") seq(0, max_time * 24, by = 168) else seq(0, max_time, by = 28)
 
@@ -185,7 +197,6 @@ datamap <- function(dat,
     )
 
   if (!is.null(group)) {
-    dat$GROUP <- dat[[group]]
     p <- p + facet_wrap(~GROUP, ncol = 1, scales = "free_y")
   }
 
