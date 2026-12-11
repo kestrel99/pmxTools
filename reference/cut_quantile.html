@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pmxTools</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Create quantile-based bins for continuous variables</h1>
-      <small class="dont-index">Source: <a href="https://github.com/kestrel99/pmxTools/blob/v1.7/R/cut_quantile.R" class="external-link"><code>R/cut_quantile.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/kestrel99/pmxTools/blob/master/R/cut_quantile.R" class="external-link"><code>R/cut_quantile.R</code></a></small>
       <div class="d-none name"><code>cut_quantile.Rd</code></div>
     </div>
 
@@ -73,7 +73,7 @@ Named list allows different quantile cuts per variable, e.g.
 <dt id="arg-n-groups">n_groups<a class="anchor" aria-label="anchor" href="#arg-n-groups"></a></dt>
 <dd><p>Number of quantile groups (2-5). Can be:</p><ul><li><p>Single value applied to all variables</p></li>
 <li><p>Vector applied in order</p></li>
-<li><p>Named list for per-variable settings</p></li>
+<li><p>Named list for per-variable settings, matched to <code>var</code> by name</p></li>
 </ul></dd>
 
 
@@ -92,7 +92,8 @@ value or named list per variable.</p></dd>
 
 <dt id="arg-id">id<a class="anchor" aria-label="anchor" href="#arg-id"></a></dt>
 <dd><p>Optional subject ID column. If provided, quantile calculation
-uses 1 row per subject. Stops if a subject has conflicting values.</p></dd>
+uses 1 row per subject. Stops if a subject has conflicting values. A subject
+with missing values on some records is binned by the value on the others.</p></dd>
 
 
 <dt id="arg-verbose">verbose<a class="anchor" aria-label="anchor" href="#arg-verbose"></a></dt>
@@ -108,7 +109,9 @@ If <code>verbose = TRUE</code>: returns a list with:</p><ul><li><p><code>data</c
 </ul><p>Output columns added (for var = "CONC", n_groups = 4):</p><ul><li><p><code>CONCQ4Q</code>: numeric factor (1, 2, 3, 4)</p></li>
 <li><p><code>CONCQ4C</code>: character ("Q1", "Q2", "Q3", "Q4", "BLQ")</p></li>
 <li><p><code>CONCQ4CC</code>: continuous factor with intervals</p></li>
-</ul></div>
+</ul><p>Values of zero or below are labelled <code>blq_label</code> in the last two columns.
+Missing values (<code>NA</code> or one of <code>missing_codes</code>) are <code>NA</code> in all three.</p>
+    </div>
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>

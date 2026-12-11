@@ -216,7 +216,8 @@ plot_scm(
   [`SetNodeStyle`](https://rdrr.io/pkg/data.tree/man/ToDiagrammeRGraph.html)
   and
   [`SetEdgeStyle`](https://rdrr.io/pkg/data.tree/man/ToDiagrammeRGraph.html)
-  functions, which in turn rely on `DiagrammeR`.
+  functions, which in turn rely on
+  [`DiagrammeR`](https://rich-iannone.github.io/DiagrammeR/reference/DiagrammeR.html).
 
 ## Value
 

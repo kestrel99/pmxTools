@@ -9,7 +9,7 @@ from a NONMEM output object."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">pmxTools</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,7 +36,7 @@ from a NONMEM output object."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Extract structural model parameter estimates and associated information from a NONMEM output object.</h1>
-      <small class="dont-index">Source: <a href="https://github.com/kestrel99/pmxTools/blob/v1.7/R/get_theta.R" class="external-link"><code>R/get_theta.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/kestrel99/pmxTools/blob/master/R/get_theta.R" class="external-link"><code>R/get_theta.R</code></a></small>
       <div class="d-none name"><code>get_theta.Rd</code></div>
     </div>
 
@@ -88,6 +88,8 @@ a list of named vectors.</p>
 <em>rse</em> returns a vector of <code>THETA</code> relative standard errors (<code>se/est*100</code>).
 <em>95ci</em> returns a vector of the asymptotic 95% confidence intervals for the elements of <code>THETA</code> (<code>est +/- 1.96*se</code>).
 <em>all</em> returns all available <code>THETA</code> information as a list of named vectors.</p>
+<p>Standard errors, relative standard errors and confidence intervals are <code>NA</code> for fixed <code>THETA</code>s,
+and for all <code>THETA</code>s (with a warning) if the run had no successful covariance step.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

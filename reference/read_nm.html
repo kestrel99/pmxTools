@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pmxTools</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Read NONMEM 7.2+ output into a list of lists.</h1>
-      <small class="dont-index">Source: <a href="https://github.com/kestrel99/pmxTools/blob/v1.7/R/read_nm.R" class="external-link"><code>R/read_nm.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/kestrel99/pmxTools/blob/master/R/read_nm.R" class="external-link"><code>R/read_nm.R</code></a></small>
       <div class="d-none name"><code>read_nm.Rd</code></div>
     </div>
 
@@ -52,7 +52,9 @@
 
 
 <dl><dt id="arg-filename">fileName<a class="anchor" aria-label="anchor" href="#arg-filename"></a></dt>
-<dd><p>A NONMEM XML output file (e.g. "run315.xml").</p></dd>
+<dd><p>A NONMEM XML output file (e.g. "run315.xml"). The extension
+can be left out, and if another of the run's files is given (e.g.
+"run315.lst"), the XML file beside it is read.</p></dd>
 
 
 <dt id="arg-directory">directory<a class="anchor" aria-label="anchor" href="#arg-directory"></a></dt>
@@ -70,7 +72,21 @@ current directory.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list of lists corresponding to a NONMEM output object.</p>
+    <p>A list of lists corresponding to a NONMEM output object, or
+<code>NULL</code>, with a warning, if the file is missing or is not valid XML.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>NONMEM copies the control stream into its XML output, which it labels
+as ASCII. Files containing other characters (e.g. in comments) are read as
+UTF-8 if they are valid UTF-8, and as Latin-1 otherwise. Control characters,
+which are not allowed in XML, are dropped.</p>
+<p>A file from a run that is still in progress, or was interrupted, is usually
+incomplete and cannot be read. <code><a href="read_nmext.html">read_nmext</a></code> and
+<code><a href="read_nmcov.html">read_nmcov</a></code> may be able to read the run's estimates and
+covariance matrix from its other output files.</p>
+<p>If the run has more than one <code>$PROBLEM</code>, the <code>get_*()</code> functions
+report the first only, and <code>read_nm</code> gives a warning.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

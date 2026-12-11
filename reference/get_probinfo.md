@@ -27,9 +27,9 @@ get_probinfo(x, sigdig = 6, est.step = NULL)
 ## Value
 
 A list with elements `prob_title`, `prog_info`, `lic_info`, `prob_times`
-(data frame of start, stop and elapsed times), `prob_info` (data frame
-of data set and model dimensions) and `est_info` (data frame of
-estimation results for `est.step`).
+(data frame of start and stop times, with elapsed time and CPU time in
+seconds), `prob_info` (data frame of data set and model dimensions) and
+`est_info` (data frame of estimation results for `est.step`).
 
 ## See also
 

@@ -17,7 +17,8 @@ datamap(
   max_time = 500,
   time_unit = "d",
   line_color = "#B1B1B1",
-  show_lines = TRUE
+  show_lines = TRUE,
+  input_unit = c("h", "d")
 )
 ```
 
@@ -104,8 +105,7 @@ datamap(
 
 - time_unit:
 
-  Unit for time axis label ("d" for days, "h" for hours, defaults to
-  "d").
+  Unit for the time axis ("d" for days, "h" for hours, defaults to "d").
 
 - line_color:
 
@@ -114,6 +114,12 @@ datamap(
 - show_lines:
 
   Logical, whether to show connecting lines (defaults to TRUE).
+
+- input_unit:
+
+  Unit of the `time` column in `dat` ("h" for hours, "d" for days,
+  defaults to "h"). Times are converted from this unit to `time_unit`
+  for plotting.
 
 ## Value
 
@@ -142,5 +148,10 @@ events <- list(
 datamap(sample_data, events = events)
 #> `geom_line()`: Each group consists of only one observation.
 #> ℹ Do you need to adjust the group aesthetic?
+
+
+# With times recorded in days
+sample_days <- transform(sample_data, TIME = TIME / 24)
+datamap(sample_days, input_unit = "d")
 
 ```

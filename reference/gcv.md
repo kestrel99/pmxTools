@@ -25,7 +25,8 @@ gcv(x, na.rm = F, neg.rm = F)
 ## Value
 
 The geometric coefficient of variation of the input vector. If `neg.rm`
-is `FALSE` and values \<= 0 are present, `NA` will be returned.
+is `FALSE` and values \<= 0 are present, or `na.rm` is `FALSE` and `NA`
+values are present, `NA` will be returned.
 
 ## Author
 

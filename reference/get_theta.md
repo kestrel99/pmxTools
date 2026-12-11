@@ -49,6 +49,10 @@ vector of the asymptotic 95% confidence intervals for the elements of
 `THETA` (`est +/- 1.96*se`). *all* returns all available `THETA`
 information as a list of named vectors.
 
+Standard errors, relative standard errors and confidence intervals are
+`NA` for fixed `THETA`s, and for all `THETA`s (with a warning) if the
+run had no successful covariance step.
+
 ## See also
 
 NONMEM (<https://www.iconplc.com/solutions/technologies/nonmem>)

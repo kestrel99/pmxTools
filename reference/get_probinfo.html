@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pmxTools</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Extract problem and estimation information from a NONMEM output object.</h1>
-      <small class="dont-index">Source: <a href="https://github.com/kestrel99/pmxTools/blob/v1.7/R/get_probinfo.r" class="external-link"><code>R/get_probinfo.r</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/kestrel99/pmxTools/blob/master/R/get_probinfo.r" class="external-link"><code>R/get_probinfo.r</code></a></small>
       <div class="d-none name"><code>get_probinfo.Rd</code></div>
     </div>
 
@@ -66,8 +66,8 @@
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with elements <code>prob_title</code>, <code>prog_info</code>,
-<code>lic_info</code>, <code>prob_times</code> (data frame of start, stop and elapsed
-times), <code>prob_info</code> (data frame of data set and model dimensions) and
+<code>lic_info</code>, <code>prob_times</code> (data frame of start and stop times, with
+elapsed time and CPU time in seconds), <code>prob_info</code> (data frame of data set and model dimensions) and
 <code>est_info</code> (data frame of estimation results for <code>est.step</code>).</p>
     </div>
     <div class="section level2">

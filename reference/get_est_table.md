@@ -39,7 +39,10 @@ get_est_table(
 
 ## Value
 
-A named vector of NONMEM model parameter estimates.
+A data frame of NONMEM model parameter estimates, with relative standard
+errors, 95% confidence intervals and shrinkages. If the run has no
+standard errors (e.g. because it had no covariance step), `RSE` and
+`CI95` are `NA`, with a warning.
 
 ## See also
 

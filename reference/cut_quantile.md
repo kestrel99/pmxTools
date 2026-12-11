@@ -38,7 +38,7 @@ cut_quantile(
 
   - Vector applied in order
 
-  - Named list for per-variable settings
+  - Named list for per-variable settings, matched to `var` by name
 
 - missing_codes:
 
@@ -56,7 +56,9 @@ cut_quantile(
 - id:
 
   Optional subject ID column. If provided, quantile calculation uses 1
-  row per subject. Stops if a subject has conflicting values.
+  row per subject. Stops if a subject has conflicting values. A subject
+  with missing values on some records is binned by the value on the
+  others.
 
 - verbose:
 
@@ -80,6 +82,10 @@ Output columns added (for var = "CONC", n_groups = 4):
 - `CONCQ4C`: character ("Q1", "Q2", "Q3", "Q4", "BLQ")
 
 - `CONCQ4CC`: continuous factor with intervals
+
+Values of zero or below are labelled `blq_label` in the last two
+columns. Missing values (`NA` or one of `missing_codes`) are `NA` in all
+three.
 
 ## Examples
 

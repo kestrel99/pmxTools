@@ -62,6 +62,9 @@ Output options are as follows:
 
 - *all* returns all available `OMEGA` matrices.
 
+If the run had no successful covariance step, outputs that depend on
+standard errors are `NA`, with a warning.
+
 ## See also
 
 NONMEM (<https://www.iconplc.com/solutions/technologies/nonmem>)

@@ -37,7 +37,9 @@ A function for calculating breaks with arguments `x` and `n`
 
 For ggplot2 scales. This is not usually used directly. See
 [`blq_trans()`](https://kestrel99.github.io/pmxTools/reference/blq_trans.md)
-and `blq_log10_trans()` for the functions that are more commonly used.
+and
+[`blq_log_trans()`](https://kestrel99.github.io/pmxTools/reference/blq_trans.md)
+for the functions that are more commonly used.
 
 ## See also
 

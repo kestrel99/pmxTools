@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">pmxTools</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.7</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">1.8.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,7 +34,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Create a data map showing individual dosing and observation records over time</h1>
-      <small class="dont-index">Source: <a href="https://github.com/kestrel99/pmxTools/blob/v1.7/R/datamap.R" class="external-link"><code>R/datamap.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/kestrel99/pmxTools/blob/master/R/datamap.R" class="external-link"><code>R/datamap.R</code></a></small>
       <div class="d-none name"><code>datamap.Rd</code></div>
     </div>
 
@@ -55,7 +55,8 @@
 <span>  max_time <span class="op">=</span> <span class="fl">500</span>,</span>
 <span>  time_unit <span class="op">=</span> <span class="st">"d"</span>,</span>
 <span>  line_color <span class="op">=</span> <span class="st">"#B1B1B1"</span>,</span>
-<span>  show_lines <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  show_lines <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  input_unit <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"h"</span>, <span class="st">"d"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -128,7 +129,7 @@
 
 
 <dt id="arg-time-unit">time_unit<a class="anchor" aria-label="anchor" href="#arg-time-unit"></a></dt>
-<dd><p>Unit for time axis label ("d" for days, "h" for hours, defaults to "d").</p></dd>
+<dd><p>Unit for the time axis ("d" for days, "h" for hours, defaults to "d").</p></dd>
 
 
 <dt id="arg-line-color">line_color<a class="anchor" aria-label="anchor" href="#arg-line-color"></a></dt>
@@ -137,6 +138,11 @@
 
 <dt id="arg-show-lines">show_lines<a class="anchor" aria-label="anchor" href="#arg-show-lines"></a></dt>
 <dd><p>Logical, whether to show connecting lines (defaults to TRUE).</p></dd>
+
+
+<dt id="arg-input-unit">input_unit<a class="anchor" aria-label="anchor" href="#arg-input-unit"></a></dt>
+<dd><p>Unit of the <code>time</code> column in <code>dat</code> ("h" for hours, "d" for days, defaults to "h").
+Times are converted from this unit to <code>time_unit</code> for plotting.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -167,6 +173,11 @@
 <span class="r-msg co"><span class="r-pr">#&gt;</span> `geom_line()`: Each group consists of only one observation.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> <span style="color: #00BBBB;">ℹ</span> Do you need to adjust the <span style="color: #00BB00;">group</span> aesthetic?</span>
 <span class="r-plt img"><img src="datamap-2.png" alt="" width="700" height="433"></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># With times recorded in days</span></span></span>
+<span class="r-in"><span><span class="va">sample_days</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/transform.html" class="external-link">transform</a></span><span class="op">(</span><span class="va">sample_data</span>, TIME <span class="op">=</span> <span class="va">TIME</span> <span class="op">/</span> <span class="fl">24</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">datamap</span><span class="op">(</span><span class="va">sample_days</span>, input_unit <span class="op">=</span> <span class="st">"d"</span><span class="op">)</span></span></span>
+<span class="r-plt img"><img src="datamap-3.png" alt="" width="700" height="433"></span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

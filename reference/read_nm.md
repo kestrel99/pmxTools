@@ -12,7 +12,9 @@ read_nm(fileName, directory = NULL, quiet = FALSE, ...)
 
 - fileName:
 
-  A NONMEM XML output file (e.g. "run315.xml").
+  A NONMEM XML output file (e.g. "run315.xml"). The extension can be
+  left out, and if another of the run's files is given (e.g.
+  "run315.lst"), the XML file beside it is read.
 
 - directory:
 
@@ -29,7 +31,26 @@ read_nm(fileName, directory = NULL, quiet = FALSE, ...)
 
 ## Value
 
-A list of lists corresponding to a NONMEM output object.
+A list of lists corresponding to a NONMEM output object, or `NULL`, with
+a warning, if the file is missing or is not valid XML.
+
+## Details
+
+NONMEM copies the control stream into its XML output, which it labels as
+ASCII. Files containing other characters (e.g. in comments) are read as
+UTF-8 if they are valid UTF-8, and as Latin-1 otherwise. Control
+characters, which are not allowed in XML, are dropped.
+
+A file from a run that is still in progress, or was interrupted, is
+usually incomplete and cannot be read.
+[`read_nmext`](https://kestrel99.github.io/pmxTools/reference/read_nmext.md)
+and
+[`read_nmcov`](https://kestrel99.github.io/pmxTools/reference/read_nmcov.md)
+may be able to read the run's estimates and covariance matrix from its
+other output files.
+
+If the run has more than one `$PROBLEM`, the `get_*()` functions report
+the first only, and `read_nm` gives a warning.
 
 ## See also
 

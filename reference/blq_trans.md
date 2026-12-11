@@ -66,6 +66,6 @@ ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
 
 ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
   geom_point() +
-  scale_x_continuous(trans=blq_log10_trans(lloq=3))
+  scale_x_continuous(trans=blq_log_trans(lloq=3))
 } # }
 ```
