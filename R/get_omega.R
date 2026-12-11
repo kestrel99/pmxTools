@@ -21,6 +21,9 @@
 #' * _95ci_ returns the asymptotic 95% confidence intervals for the elements of the `OMEGA` variance-covariance matrix (`est +/- 1.96*se`).
 #' * _all_ returns all available `OMEGA` matrices.
 #'
+#' If the run had no successful covariance step, outputs that depend on standard
+#' errors are `NA`, with a warning.
+#'
 #' @examples
 #' \dontrun{
 #'  nmOutput  <- read_nm("run315.xml")
@@ -58,13 +61,10 @@ get_omega <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
     stop("Please select a valid output option (est, se, rse, 95ci, cor, cse, all).")
   }
   
-  if(is.null(est.step)) {
-    no_steps <- sum(stringr::str_count(names(x$nonmem$problem), "estimation"))
-  } else {
-    no_steps <- est.step
-  }
-  
-  ind_est  <- match("estimation", names(x$nonmem$problem))-1+no_steps
+  ind_est <- find_estimation(x, est.step, needs = "omega")
+
+  noSE <- length(x$nonmem$problem[[ind_est]][["omegase"]]) == 0
+  x$nonmem$problem[[ind_est]] <- fill_missing_se(x$nonmem$problem[[ind_est]], "omega", output)
   
   
   pm <- function(worklist){
@@ -104,7 +104,7 @@ get_omega <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
     if (output == "rse") {
       m1 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omega))
       m2 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omegase))
-      if (m2 == 1e+10) 
+      if (isTRUE(m2 == 1e+10)) 
         m2 <- NA
       m <- matrix(m2/m1 * 100, dimnames = list("OMEGA1", 
                                                "OMEGA1"))
@@ -115,7 +115,7 @@ get_omega <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
     if (output == "95ci") {
       m1 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omega))
       m2 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omegase))
-      if (m2 == 1e+10) 
+      if (isTRUE(m2 == 1e+10)) 
         m2 <- NA
       oup <- fmt_signif(m1 + 1.96 * m2, sigdig)
       olo <- fmt_signif(m1 - 1.96 * m2, sigdig)
@@ -127,13 +127,13 @@ get_omega <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       out$Omega <- matrix(signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$omega)), 
                                  sigdig), dimnames = list("OMEGA1", "OMEGA1"))
       m <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omegase))
-      if (m == 1e+10) 
+      if (isTRUE(m == 1e+10)) 
         m <- NA
       out$OmegaSE <- matrix(signif(m, sigdig), dimnames = list("OMEGA1", 
                                                                "OMEGA1"))
       m1 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omega))
       m2 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omegase))
-      if (m2 == 1e+10) 
+      if (isTRUE(m2 == 1e+10)) 
         m2 <- NA
       m <- matrix(m2/m1 * 100, dimnames = list("OMEGA1", 
                                                "OMEGA1"))
@@ -141,18 +141,18 @@ get_omega <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       out$OmegaRSE <- signif(m, sigdig)
       m1 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omega))
       m2 <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omegase))
-      if (m2 == 1e+10) 
+      if (isTRUE(m2 == 1e+10)) 
         m2 <- NA
       oup <- fmt_signif(m1 + 1.96 * m2, sigdig)
       olo <- fmt_signif(m1 - 1.96 * m2, sigdig)
       out$Omega95CI <- paste(olo, oup, sep = sep)
       m <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omegac))
-      if (m == 1e+10) 
+      if (isTRUE(m == 1e+10)) 
         m <- NA
       out$OmegaCorrelation <- matrix(signif(m, sigdig), 
                                      dimnames = list("OMEGA1", "OMEGA1"))
       m <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omegacse))
-      if (m == 1e+10) 
+      if (isTRUE(m == 1e+10)) 
         m <- NA
       out$OmegaCorrelationSE <- matrix(signif(m, sigdig), 
                                        dimnames = list("OMEGA1", "OMEGA1"))
@@ -220,5 +220,8 @@ get_omega <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       o <- out
     }
   }
+  # Intervals are text, so set them to missing explicitly
+  if (noSE && output == "95ci") o[] <- NA
+  if (noSE && output == "all") o$Omega95CI[] <- NA
   o
 }

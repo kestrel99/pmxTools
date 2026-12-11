@@ -1,3 +1,65 @@
+# pmxTools 1.8.0
+
+* `datamap()` gains an `input_unit` argument (`"h"` or `"d"`) giving the unit of the time column. Times were previously assumed to be in hours, so times recorded in days were wrongly divided by 24 on the default day axis. The default, `"h"`, keeps the existing behavior.
+
+* `get_est_table()` now works for runs without a covariance step, giving `NA` for `RSE` and `CI95` with a warning. Previously it stopped with an error.
+
+* `get_theta()`, `get_omega()` and `get_sigma()` likewise return `NA`, with a warning, for outputs that depend on standard errors when a run had no covariance step, rather than stopping with an error.
+
+* `calc_derived_2cpt()` (and `calc_derived()` for 2-compartment models) can calculate NCA parameters when intercompartmental clearance is given as `Q2`. Previously only `Q` worked.
+
+* `read_nm()` reads files whose control stream contains non-ASCII characters (such as `µ` in a comment) or control characters. Previously it returned `NULL` with a warning. Files it cannot read should also no longer stay locked on Windows (#25).
+
+* `read_nm()` finds a run's XML file when a folder has the same name as the run, and when given the name of another of the run's files, such as `"run1.lst"`. `read_nmext()` and `read_nmcov()` also no longer mistake a folder for a file.
+
+* `read_nm()` gives a clearer warning when a file is incomplete (#25), and warns when a run has more than one `$PROBLEM`, as the `get_*()` functions report only the first.
+
+* `get_theta()`, `get_omega()`, `get_sigma()`, `get_shrinkage()`, `get_probinfo()` and `get_est_table()` give a clear error when `read_nm()` could not read the file, when the run has no estimation results, or when `est.step` does not exist.
+
+* `datamap()` no longer stops with an error when `group` is used.
+
+* `rnm()` no longer stops with an error when the shrinkage (`.shk`) file or control stream is missing. Shrinkages are then `NA`, and THETAs are named `THETA1`, `THETA2`, ...
+
+* `gcv()` returns `NA` when there are missing values and `na.rm = FALSE`, rather than stopping with an error.
+
+* `cut_quantile()` with `id` no longer treats missing codes as conflicting with a subject's value, and bins a subject by that value even when it is missing from the subject's first record.
+
+* DiagrammeR, which `plot_scm()` needs, is now listed in `Suggests`.
+
+* The infusion and zero-order absorption `calc_sd_*()` and `calc_ss_*()` functions return correct concentrations when both times and parameters are vectors. Previously, values during the infusion or absorption could be calculated with the wrong parameters, with only a recycling warning. (`calc_ss_2cmt_linear_infusion()` was already correct.)
+
+* `get_probinfo()` reports the run's start time, rather than repeating its stop time. `elapsedTime` is now the time between the two; it was previously CPU time, which is now in a new column, `cpuTime`. The function also counts OMEGAs and SIGMAs whether they are diagonal or in blocks.
+
+* `get_est_table()` no longer ignores `sigdig`.
+
+* `sample_omega()` and `sample_sigma()` return a data frame with one row when `n = 1`, rather than one column.
+
+* `read_nmext()` and `rnm()` read the objective function value of SAEM and Bayes runs.
+
+* `rnm()` reports epsilon shrinkage correctly for models with more than one EPS, or with subpopulations. The SIGMA column of `EpsString` is now named `100*sqrt(Sigma)` rather than `100*sqrt(Omega)`.
+
+* `plot_dist()` draws one distribution per group when `xvar` is numeric.
+
+* `table_rtf()` writes tibbles correctly, including the output of `dgr_table()`.
+
+* `read_nm_all(quiet = TRUE)` no longer prints messages about table files.
+
+* `dgr_table()` counts missing values of categorical variables when `by` is used. Previously the `Missing` row always showed `0 (0%)`.
+
+* `cut_quantile()` leaves missing values (`NA` or `missing_codes`) as `NA` in its character and interval columns, and out of the BLQ count in the verbose summary. They were previously labelled as BLQ.
+
+* `cut_quantile()` matches a named `n_groups` list to variables by name, as documented, rather than by position.
+
+* `get_auc()` gives correct results when a subject has several records at the same time. If this was the subject's first time (e.g. a dose and a predose sample), data from the next subject was included in the AUC.
+
+* `read_scm()` lists the relationships PsN eliminated at each backward step in `backwardSummary`; it previously listed the most significant relationship at each step instead. Likewise, `forwardSummary` no longer lists the best relationship of a forward step that selected none (usually the last). Steps that select or eliminate nothing have no row. `forwardP` and `backwardP` account for the degrees of freedom of each relationship, and no longer contain extra, incorrect values when these differ.
+
+* `plot_scm()` draws every model tested in each backward step, connected to the model eliminated at the step before. From the second step on, only one model was drawn, sometimes labelled with the wrong relationship. The full forward and final models are now always the last ones selected and eliminated. Models that failed to run are shown as such, where they previously caused an error.
+
+* `get_theta()` returns `NA` for the standard error, relative standard error and confidence interval of fixed `THETA`s, which NONMEM reports as 1E+10.
+
+* `plot_dist()` no longer jitters points vertically, which misplaced values of discrete or rounded variables.
+
 # pmxTools 1.7.1
 
 * Added `sample_nhanes()`, which simulates virtual pediatric populations (ages 2-17) with realistic body weight and/or height by MEC-weighted resampling of children from four NHANES releases (2013-2023), bundled as `nhanes_peds`. Resampling keeps each child's weight and height together; `method = "smooth"` adds correlated kernel noise for continuous values. `compare_nhanes()` and `plot_nhanes()` check the simulated population against the reference. A new vignette, `vignette("nhanes", package = "pmxTools")`, walks through them.

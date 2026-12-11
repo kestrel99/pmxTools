@@ -52,7 +52,10 @@ test_that("cut_quantile handles missing codes", {
   result <- cut_quantile(dat, "VAL", n_groups = 4, missing_codes = c(-99, -999))
 
   expect_equal(sum(is.na(result$VALQ4Q)), 2)
-  expect_equal(sum(result$VALQ4C == "BLQ"), 2)
+  # Missing values are not BLQ
+  expect_equal(is.na(result$VALQ4C), is.na(result$VALQ4Q))
+  expect_equal(is.na(result$VALQ4CC), is.na(result$VALQ4Q))
+  expect_false("BLQ" %in% result$VALQ4C)
 })
 
 test_that("cut_quantile skips zero-range bins with warning", {
@@ -197,4 +200,41 @@ test_that("cut_quantile verbose output does not warn", {
     suppressMessages(cut_quantile(dat, "AGE", n_groups = 4, verbose = TRUE)),
     class = "lifecycle_warning_deprecated"
   )
+})
+
+test_that("cut_quantile tells BLQ and missing values apart", {
+  dat <- data.frame(CONC = c(0, NA, -99, 1:6))
+
+  result <- suppressMessages(cut_quantile(dat, "CONC", n_groups = 2, verbose = TRUE))
+
+  expect_equal(result$data$CONCH2C, c("BLQ", NA, NA, "H1", "H1", "H1", "H2", "H2", "H2"))
+  expect_equal(as.character(result$data$CONCH2CC[1:4]), c("BLQ", NA, NA, "[1,3.5)"))
+  expect_equal(result$summary$bins[[1]]$n, c(3, 3, 1))
+})
+
+test_that("cut_quantile matches a named n_groups list to variables by name", {
+  dat <- data.frame(AGE = 21:60, WT = 41:80)
+
+  result <- cut_quantile(dat, c("AGE", "WT"), n_groups = list(WT = 3, AGE = c(4, 2)))
+
+  expect_setequal(
+    grep("C$", names(result), value = TRUE),
+    c("AGEQ4C", "AGEQ4CC", "AGEH2C", "AGEH2CC", "WTT3C", "WTT3CC")
+  )
+  expect_error(cut_quantile(dat, c("AGE", "WT"), n_groups = list(WT = 3, HT = 4)), "must match")
+})
+
+test_that("cut_quantile with id uses a subject's value when some records lack it", {
+  dat <- data.frame(
+    ID = rep(1:6, each = 2),
+    AGE = c(-99, 20, 30, 30, NA, 40, 50, NA, 60, 60, -99, NA)
+  )
+
+  result <- cut_quantile(dat, "AGE", n_groups = 2, id = "ID")
+
+  expect_equal(result$AGEH2C, c(rep(c("H1", "H1", "H2", "H2", "H2"), each = 2), NA, NA))
+  expect_equal(result$AGE, dat$AGE)
+
+  dat$AGE[1] <- 21
+  expect_error(cut_quantile(dat, "AGE", n_groups = 2, id = "ID"), "conflicting values")
 })

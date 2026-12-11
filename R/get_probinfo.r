@@ -5,8 +5,8 @@
 #' @param est.step Specifies which estimation step to return parameters from (default is the last).
 #' 
 #' @return A list with elements \code{prob_title}, \code{prog_info},
-#'   \code{lic_info}, \code{prob_times} (data frame of start, stop and elapsed
-#'   times), \code{prob_info} (data frame of data set and model dimensions) and
+#'   \code{lic_info}, \code{prob_times} (data frame of start and stop times, with
+#'   elapsed time and CPU time in seconds), \code{prob_info} (data frame of data set and model dimensions) and
 #'   \code{est_info} (data frame of estimation results for \code{est.step}).
 #'
 #' @seealso NONMEM (\url{https://www.iconplc.com/solutions/technologies/nonmem})
@@ -22,25 +22,21 @@
 get_probinfo <- function(x, sigdig=6, est.step=NULL){
   
   ## estimation options as a dataframe
-  if(is.null(est.step)) {
-    no_steps <- sum(stringr::str_count(names(x$nonmem$problem), "estimation"))
-  } else {
-    no_steps <- est.step
-  }
-  
-  ind_est  <- match("estimation", names(x$nonmem$problem))-1+no_steps
+  ind_est <- find_estimation(x, est.step)
   
   ## problem options as a dataframe - 61 columns with information
   prob_options <- data.frame(attributes(x$nonmem$problem$problem_options), stringsAsFactors = F)
   
   ## Get the most important information only
+  ## (OMEGA and SIGMA are counted from the estimates: NONMEM's dimension attributes
+  ## differ between diagonal and block matrices)
   ## Get the 'important' problem info only and rename columns to end user friendly names
   prob_info <- data.frame(nRecords = ifelse(sum(match(names(prob_options),"data_nrec"), na.rm = T) == 1, as.numeric(prob_options$data_nrec), NA),
                           nOBS = ifelse(sum(match(names(prob_options),"data_nobs"), na.rm = T) == 1, as.numeric(prob_options$data_nobs), NA),
                           nIND = ifelse(sum(match(names(prob_options),"data_nind"), na.rm = T) == 1, as.numeric(prob_options$data_nind), NA),
                           nTHETA = ifelse(sum(match(names(prob_options),"nthetat"), na.rm = T) == 1, as.numeric(prob_options$nthetat), NA),
-                          nOMEGA = ifelse(sum(match(names(prob_options),"omega_blockdim"), na.rm = T) == 1, as.numeric(prob_options$omega_blockdim), NA),
-                          nSIGMA = ifelse(sum(match(names(prob_options),"sigma_diagdim"), na.rm = T) == 1, as.numeric(prob_options$sigma_diagdim), NA),
+                          nOMEGA = length(x$nonmem$problem[[ind_est]]$omega),
+                          nSIGMA = length(x$nonmem$problem[[ind_est]]$sigma),
                           COV_STEP_OMITTED = ifelse(prob_options$cov_omitted == 'no', 'NO', 'YES'),
                           COV_MATRIX = ifelse(sum(match(names(prob_options),"cov_matrix"), na.rm = T) == 1, prob_options$cov_matrix, NA))
   
@@ -71,10 +67,13 @@ get_probinfo <- function(x, sigdig=6, est.step=NULL){
   ## Problem Title
   probTitle <- unlist(x$nonmem$problem$problem_title)
   
-  ## Problem Start time, stop time and elapsed time
-  probTimes <- data.frame(startTime = unlist(x$stop_datetime),
+  ## Problem Start time, stop time, elapsed time and CPU time (in seconds)
+  dateTime <- function(x) as.POSIXct(x, format = "%Y-%m-%dT%H:%M:%OS", tz = "UTC")
+  elapsed <- difftime(dateTime(unlist(x$stop_datetime)), dateTime(unlist(x$start_datetime)), units = "secs")
+  probTimes <- data.frame(startTime = unlist(x$start_datetime),
                           stopTime = unlist(x$stop_datetime),
-                          elapsedTime = signif(as.numeric(unlist(x$total_cputime)), sigdig))
+                          elapsedTime = signif(as.numeric(elapsed), sigdig),
+                          cpuTime = signif(as.numeric(unlist(x$total_cputime)), sigdig))
   
   ## nmtran - NOT USED
   # nmtran <- unlist(x$nmtran)

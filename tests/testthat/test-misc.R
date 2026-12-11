@@ -17,6 +17,19 @@ test_that("AUC", {
   expect_equal(a, data.frame(ID=1:5, AUC=c(99.804, 114.530, 186.150, 137.950,  66.946)))
 })
 
+test_that("get_auc() keeps subjects apart when their first time is repeated", {
+  # A dose record and a predose sample, both at time 0
+  d <- data.frame(ID = rep(1:2, each = 3), TIME = c(0, 0, 10, 0, 0, 10), DV = c(0, 10, 10, 0, 20, 20))
+
+  expect_equal(get_auc(d), data.frame(ID = 1:2, AUC = c(100, 200)))
+})
+
+test_that("get_auc() uses the last of several records at one time to start the next interval", {
+  d <- data.frame(ID = 1, TIME = c(0, 5, 5, 10), DV = c(10, 10, 20, 20))
+
+  expect_equal(get_auc(d)$AUC, 5 * 10 + 5 * 20)
+})
+
 test_that("count_na", {
   expect_equal(
     count_na(c(0,5,7,NA,3,3,NA)),
@@ -31,4 +44,9 @@ test_that("count_na", {
 test_that("table_rtf", {
   expect_snapshot(table_rtf(iris))
   
+})
+
+test_that("table_rtf() writes tibbles as it does data frames", {
+  dat <- data.frame(Variable = c("a", "b"), n = c(1, 2))
+  expect_equal(capture.output(table_rtf(tibble::as_tibble(dat))), capture.output(table_rtf(dat)))
 })

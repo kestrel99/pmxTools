@@ -103,6 +103,8 @@ plot_dist <- function(dat,
   
   dat$Xvar <- "Distribution"
   if(!is.null(xvar)) dat$Xvar <- dat[[xvar]]
+  # One distribution per value, also where the groups are numbers
+  if(!is.character(dat$Xvar) && !is.factor(dat$Xvar)) dat$Xvar <- factor(dat$Xvar)
   dat$Yvar <- dat[[yvar]]
   
   xpts <- seq(1, length(unique(dat$Xvar))) - 0.15
@@ -184,6 +186,7 @@ plot_dist <- function(dat,
   }
   p <- p +
     geom_jitter(width = 0.05,
+               height = 0,  # never move points along the y-axis
                #position=position_nudge(x=-0.15, width=0.05),
                alpha=hp_alpha,
                col=hp_col,

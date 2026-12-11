@@ -34,6 +34,9 @@ Output options are as follows:
 \emph{rse} returns a vector of \code{THETA} relative standard errors (\code{se/est*100}).
 \emph{95ci} returns a vector of the asymptotic 95\% confidence intervals for the elements of \code{THETA} (\verb{est +/- 1.96*se}).
 \emph{all} returns all available \code{THETA} information as a list of named vectors.
+
+Standard errors, relative standard errors and confidence intervals are \code{NA} for fixed \code{THETA}s,
+and for all \code{THETA}s (with a warning) if the run had no successful covariance step.
 }
 \examples{
 \dontrun{

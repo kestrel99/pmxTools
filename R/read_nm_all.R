@@ -32,7 +32,7 @@ read_nm_all <- function(runNo, run_prefix="run", directory=NULL, quiet=FALSE, ..
         fileName=paste0(run_prefix, runNo),
         directory=directory
       ),
-    tables=read_nmtables(runNo=runNo, directory=directory, ...)
+    tables=read_nmtables(runNo=runNo, quiet=quiet, directory=directory, ...)
   )
 }
 
@@ -51,9 +51,10 @@ check_file_exists <- function(fileName, ext=NULL, directory=NULL) {
     fileName <- file.path(directory, fileName)
   }
   file_with_ext <- paste0(fileName, ext)
-  if (file.exists(fileName)) {
+  # A run's folder may have the same name as its files, without the extension
+  if (file.exists(fileName) && !dir.exists(fileName)) {
     fileName
-  } else if (file.exists(file_with_ext)) {
+  } else if (file.exists(file_with_ext) && !dir.exists(file_with_ext)) {
     file_with_ext
   } else {
     NULL

@@ -24,7 +24,10 @@ get_est_table(
 \item{sigdig}{The desired number of significant digits to display.}
 }
 \value{
-A named vector of NONMEM model parameter estimates.
+A data frame of NONMEM model parameter estimates, with relative
+standard errors, 95\% confidence intervals and shrinkages. If the run has no
+standard errors (e.g. because it had no covariance step), \code{RSE} and \code{CI95}
+are \code{NA}, with a warning.
 }
 \description{
 Create a table of model parameter estimates from a NONMEM output object.

@@ -35,6 +35,9 @@ Output options are as follows:
 \item \emph{95ci} returns the asymptotic 95\% confidence intervals for the elements of the \code{SIGMA} variance-covariance matrix (\verb{est +/- 1.96*se}).
 \item \emph{all} returns all available \code{SIGMA} matrices.
 }
+
+If the run had no successful covariance step, outputs that depend on standard
+errors are \code{NA}, with a warning.
 }
 \examples{
 \dontrun{

@@ -7,13 +7,14 @@
 #' @param n_groups Number of quantile groups (2-5). Can be:
 #'   - Single value applied to all variables
 #'   - Vector applied in order
-#'   - Named list for per-variable settings
+#'   - Named list for per-variable settings, matched to `var` by name
 #' @param missing_codes Values to treat as missing (defaults to c(-99, -999)).
 #' @param blq_label Label for BLQ/zero values (defaults to "BLQ").
 #' @param unit Unit for display, appended to interval labels. Can be single
 #'   value or named list per variable.
 #' @param id Optional subject ID column. If provided, quantile calculation
-#'   uses 1 row per subject. Stops if a subject has conflicting values.
+#'   uses 1 row per subject. Stops if a subject has conflicting values. A subject
+#'   with missing values on some records is binned by the value on the others.
 #' @param verbose If TRUE, prints summary and returns list with data and summary.
 #'
 #' @return
@@ -27,6 +28,9 @@
 #'   - `CONCQ4Q`: numeric factor (1, 2, 3, 4)
 #'   - `CONCQ4C`: character ("Q1", "Q2", "Q3", "Q4", "BLQ")
 #'   - `CONCQ4CC`: continuous factor with intervals
+#'
+#' Values of zero or below are labelled `blq_label` in the last two columns.
+#' Missing values (`NA` or one of `missing_codes`) are `NA` in all three.
 #'
 #' @examples
 #' set.seed(1)
@@ -75,6 +79,12 @@ cut_quantile <- function(dat,
       slice(1) %>%
       ungroup()
     n_id <- nrow(dat_subj)
+    # Not every record of a subject need have the value
+    for (v in unique(cuts$variable)) {
+      mc <- cuts_missing_codes(var, missing_codes, v)
+      present <- !is.na(dat[[v]]) & !dat[[v]] %in% mc
+      dat_subj[[v]] <- dat[[v]][present][match(dat_subj[[id]], dat[[id]][present])]
+    }
   } else {
     dat_subj <- dat
     n_id <- NULL
@@ -131,6 +141,14 @@ cut_quantile <- function(dat,
 }
 
 parse_cuts_input <- function(var, n_groups) {
+  # Per-variable settings apply by name, so treat them as a named list `var`
+  if (is.character(var) && is.null(names(var)) && is.list(n_groups) && !is.null(names(n_groups))) {
+    if (!setequal(var, names(n_groups))) {
+      stop("The names of 'n_groups' must match the variables in 'var'")
+    }
+    var <- n_groups[unique(var)]
+  }
+
   if (is.character(var) && length(var) == 1 && is.null(names(var))) {
     if (length(n_groups) > 1) {
       tibble::tibble(variable = rep(var, length(n_groups)), n_groups = as.integer(n_groups))
@@ -161,7 +179,7 @@ check_and_prepare_id <- function(dat, vars, id, missing_codes) {
     id_check <- dat %>%
       group_by(.data[[id]]) %>%
       summarize(
-        n_vals = n_distinct(.data[[v]], na.rm = TRUE),
+        n_vals = n_distinct(.data[[v]][!.data[[v]] %in% mc], na.rm = TRUE),
         .groups = "drop"
       ) %>%
       filter(n_vals > 1)
@@ -287,6 +305,8 @@ cut_single <- function(dat,
     ))
   }
 
+  is_blq <- !is.na(clean_vals) & clean_vals <= 0
+
   clean_vals <- ifelse(
     is.na(clean_vals) | clean_vals <= 0 | clean_vals %in% missing_codes,
     NA,
@@ -301,11 +321,9 @@ cut_single <- function(dat,
     right = FALSE
   )
 
-  binned_char <- ifelse(
-    is.na(binned),
-    blq_label,
-    paste0(prefix, binned)
-  )
+  # Missing values stay NA; only BLQ values get the BLQ label
+  binned_char <- ifelse(is.na(binned), NA_character_, paste0(prefix, binned))
+  binned_char[is_blq] <- blq_label
 
   intervals <- cut(
     clean_vals,
@@ -314,21 +332,19 @@ cut_single <- function(dat,
     right = FALSE
   )
   interval_levels <- paste0(levels(intervals), unit_suffix)
-  binned_interval <- factor(
-    ifelse(is.na(intervals), blq_label, interval_levels[intervals]),
-    levels = c(blq_label, interval_levels)
-  )
+  interval_char <- interval_levels[intervals]
+  interval_char[is_blq] <- blq_label
+  binned_interval <- factor(interval_char, levels = c(blq_label, interval_levels))
 
   dat[[q_col]] <- binned
   dat[[char_col]] <- binned_char
   dat[[c_col]] <- binned_interval
 
-  bin_counts <- table(binned, useNA = "always")
+  bin_counts <- table(binned)
   bin_df <- tibble(
-    bin = names(bin_counts),
-    n = as.integer(bin_counts)
+    bin = c(names(bin_counts), blq_label),
+    n = c(as.integer(bin_counts), n_blq)
   )
-  bin_df$bin <- ifelse(is.na(bin_df$bin), blq_label, bin_df$bin)
 
   summary <- NULL
   if (verbose) {

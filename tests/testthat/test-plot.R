@@ -19,3 +19,24 @@ test_that("plot_nmprogress", {
   expect_doppelganger("Est", plot_nmprogress(fileName = "testData/runR001", fileExt = ".res", metric = "est"))
   expect_doppelganger("Perc", plot_nmprogress(fileName = "testData/runR001", fileExt = ".res"))
 })
+test_that("plot_dist() does not move points along the y-axis", {
+  pdf(NULL)
+  withr::defer(dev.off())
+  dat <- data.frame(score = rep(1:5, 20))
+
+  built <- ggplot2::ggplot_build(plot_dist(dat, yvar = "score"))
+  jittered <- built$data[[which(vapply(built$plot$layers, function(l) inherits(l$position, "PositionJitter"), NA))]]
+
+  expect_equal(as.numeric(jittered$y), dat$score)
+})
+
+test_that("plot_dist() shows one distribution per group when the groups are numbers", {
+  withr::local_pdf(NULL)
+  dat <- data.frame(value = c(1:10, 11:20, 21:30) / 10, dose = rep(c(10, 20, 100), each = 10))
+
+  built <- ggplot2::ggplot_build(plot_dist(dat, yvar = "value", xvar = "dose"))
+
+  boxes <- Filter(function(d) "middle" %in% names(d), built$data)[[1]]
+  expect_equal(boxes$middle, c(0.55, 1.55, 2.55))
+  expect_equal(built$layout$panel_params[[1]]$x$get_labels(), c("10", "20", "100"))
+})

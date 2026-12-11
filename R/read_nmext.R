@@ -96,7 +96,7 @@ parse_nmext <- function(nmFile, fileName_read, estNo=NULL) {
       }
   }
 
-  ofv          <- extData$OBJ[extData$ITERATION == -1e+09]
+  ofv          <- extData[[ofv_column(extData)]][extData$ITERATION == -1e+09]
   finalEstLine <-
     as.numeric(extData[extData$ITERATION == -1e+09,])
   thetaList    <- finalEstLine[grep("THETA", names(extData))]
@@ -237,4 +237,10 @@ parse_nmext <- function(nmFile, fileName_read, estNo=NULL) {
     seSigma = seSigmaList
   )
   return(out)
+}
+
+# Name of the objective function column of a .ext table, which depends on the
+# estimation method: OBJ for most, SAEMOBJ for SAEM and MCMCOBJ for Bayes
+ofv_column <- function(ext) {
+  utils::tail(grep("OBJ$", names(ext), value = TRUE), 1)
 }

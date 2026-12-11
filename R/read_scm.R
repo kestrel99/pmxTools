@@ -33,7 +33,6 @@
 #' @importFrom stringr str_split
 read_scm <- function(dir, startPhase="forward") {
   
-  Drop <- PVal <- NULL  # appease CRAN
   
   is.NullOb <- function(x) is.null(x) | all(sapply(x, is.null))
   
@@ -76,6 +75,9 @@ read_scm <- function(dir, startPhase="forward") {
       step  <- 1
     }
     
+    # PsN flags a relation that meets the criterion with YES!, or with XV-ok when
+    # cross-validating (where it accepts every relation)
+
     ### add row (forward)
     if((length(i <- grep(">", scmlog[n]))) & phase=="forward") {
       str <- stringr::str_split(scmlog[n], "(\\s)+?")
@@ -88,7 +90,7 @@ read_scm <- function(dir, startPhase="forward") {
       goal  <- as.numeric(str[7])
       ddf   <- as.numeric(str[8])
       pval  <- as.numeric(str[length(str)])
-      if(length(j <- grep("YES!", scmlog[n]))) {
+      if(length(j <- grep("YES!|XV-ok", scmlog[n]))) {
         sign <- 1
       } else {
         sign <- 0
@@ -108,7 +110,7 @@ read_scm <- function(dir, startPhase="forward") {
       goal  <- as.numeric(str[7])
       ddf   <- as.numeric(str[8])
       pval  <- as.numeric(str[length(str)])
-      if(length(j <- grep("YES!", scmlog[n]))) {
+      if(length(j <- grep("YES!|XV-ok", scmlog[n]))) {
         sign <- 1
       } else {
         sign <- 0
@@ -158,33 +160,13 @@ read_scm <- function(dir, startPhase="forward") {
   }
   
   if (!is.null(scmf)) {
-    a1 <- split(scmf, scmf$Step)
-    a2 <- lapply(a1, function(x) {
-      if(nrow(x) > 0) {
-        z <- subset(x, PVal == min(PVal))
-        if (nrow(z) > 1) {
-          z <- subset(z, Drop == max(Drop))
-        }
-        z
-      }
-    })
-    fwdSummary <- do.call(rbind, a2)[, c("Model", "BaseOFV", "NewOFV", "Drop", "dDF")]
+    fwdSummary <- scm_selected(scmf)[, c("Model", "BaseOFV", "NewOFV", "Drop", "dDF")]
     names(fwdSummary) <- c("BestModel", "BaseOFV", "NewOFV", "dOFV", "DF")
     fwdSummary$dOFV <- -1 * fwdSummary$dOFV
   }
   
   if (!is.null(scmb)) {
-    a1 <- split(scmb, scmb$Step)
-    a2 <- lapply(a1, function(x) {
-      if(nrow(x) > 0) {
-        z <- subset(x, PVal == min(PVal))
-        if (nrow(z) > 1) {
-          z <- subset(z, Drop == max(Drop))
-        }
-        z
-      }
-    })
-    bwdSummary <- do.call(rbind, a2)[, c("Model", "BaseOFV", "NewOFV", "Drop", "dDF")]
+    bwdSummary <- scm_eliminated(scmb)[, c("Model", "BaseOFV", "NewOFV", "Drop", "dDF")]
     names(bwdSummary) <- c("BestModel", "BaseOFV", "NewOFV", "dOFV", "DF")
     #bwdSummary$dOFV <- -1*bwdSummary$dOFV
   }
@@ -193,15 +175,49 @@ read_scm <- function(dir, startPhase="forward") {
   if(!is.null(scmf)){
     out$forward <- scmf
     out$forwardSummary <- fwdSummary
-    out$forwardP <- signif(1-stats::pchisq(unique(abs(scmf$Goal)), df=1),2)
+    out$forwardP <- scm_p_value(scmf)
   }
   if(!is.null(scmb)){
     out$backward <- scmb
     out$backwardSummary <- bwdSummary
-    out$backwardP <- signif(1-stats::pchisq(unique(abs(scmb$Goal)), df=1),2)
+    out$backwardP <- scm_p_value(scmb)
   }
 
   out
 
 }
 
+# The relationship PsN selected at each forward step: the significant one with
+# the smallest P-value.
+scm_selected <- function(forward) {
+  scm_chosen(forward, forward$Significant == 1, forward$PVal)
+}
+
+# The relationship PsN eliminated at each backward step: the insignificant one
+# with the largest P-value.
+scm_eliminated <- function(backward) {
+  scm_chosen(backward, backward$Insignificant == 1, -backward$PVal)
+}
+
+# The eligible relationship that ranks lowest in each SCM step, one row per step
+# (none for a step with no eligible relationship). Like PsN, breaks ties in
+# favor of the better OFV.
+scm_chosen <- function(steps, eligible, rank) {
+  step <- as.numeric(as.character(steps$Step))
+  rows <- lapply(sort(unique(step)), function(s) {
+    idx <- which(step == s & eligible)
+    utils::head(idx[order(rank[idx], -steps$Drop[idx])], 1)
+  })
+  out <- steps[unlist(rows), , drop = FALSE]
+  rownames(out) <- as.character(out$Step)
+  out
+}
+
+# The P-value criterion behind the OFV changes required at a set of SCM steps.
+# The required change depends on the difference in degrees of freedom, which
+# PsN logs as negative for backward steps.
+scm_p_value <- function(steps) {
+  df <- abs(steps$dDF)
+  p <- stats::pchisq(abs(steps$Goal), df = df, lower.tail = FALSE)
+  unique(signif(p[!is.na(p) & df > 0], 2))
+}

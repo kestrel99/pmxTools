@@ -26,7 +26,7 @@ Named list allows different quantile cuts per variable, e.g.
 \itemize{
 \item Single value applied to all variables
 \item Vector applied in order
-\item Named list for per-variable settings
+\item Named list for per-variable settings, matched to \code{var} by name
 }}
 
 \item{missing_codes}{Values to treat as missing (defaults to c(-99, -999)).}
@@ -37,7 +37,8 @@ Named list allows different quantile cuts per variable, e.g.
 value or named list per variable.}
 
 \item{id}{Optional subject ID column. If provided, quantile calculation
-uses 1 row per subject. Stops if a subject has conflicting values.}
+uses 1 row per subject. Stops if a subject has conflicting values. A subject
+with missing values on some records is binned by the value on the others.}
 
 \item{verbose}{If TRUE, prints summary and returns list with data and summary.}
 }
@@ -56,6 +57,9 @@ Output columns added (for var = "CONC", n_groups = 4):
 \item \code{CONCQ4C}: character ("Q1", "Q2", "Q3", "Q4", "BLQ")
 \item \code{CONCQ4CC}: continuous factor with intervals
 }
+
+Values of zero or below are labelled \code{blq_label} in the last two columns.
+Missing values (\code{NA} or one of \code{missing_codes}) are \code{NA} in all three.
 }
 \description{
 Create quantile-based bins for continuous variables

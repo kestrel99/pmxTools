@@ -24,15 +24,14 @@
 get_auc <- function (data, time = "TIME", id = "ID", dv = "DV")
 {
   auc_sub <- function(data) {
-    data <- data[order(data[[id]], -data[[time]]), ]
-    nrec <- length(data[[time]])
-    data$diff <- c(data[[time]][-nrec] - data[[time]][-1], 0)
-    data$meanDV <- c((data[[dv]][-1] + data[[dv]][-nrec])/2,
-                     0)
-    data$dAUC <- data$diff * data$meanDV
     data <- data[order(data[[id]], data[[time]]), ]
-    data <- data[duplicated(data[[id]]), ]
-    AUC <- stats::aggregate.data.frame(data$dAUC, by = list(data[[id]]),
+    # Each record but a subject's first closes a trapezoid with the one before
+    # it. Records at the same time keep their order and add no area.
+    end <- which(duplicated(data[[id]]))
+    start <- end - 1
+    area <- (data[[time]][end] - data[[time]][start]) *
+      (data[[dv]][end] + data[[dv]][start]) / 2
+    AUC <- stats::aggregate.data.frame(area, by = list(data[[id]][end]),
                                 FUN = sum)
     names(AUC) <- c(id, "AUC")
     return(AUC)

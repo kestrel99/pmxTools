@@ -50,7 +50,7 @@ estimate_lloq <- function(x) {
 #' 
 #' ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
 #'   geom_point() +
-#'   scale_x_continuous(trans=blq_log10_trans(lloq=3))
+#'   scale_x_continuous(trans=blq_log_trans(lloq=3))
 #' }
 #' @export
 #' @importFrom scales trans_new breaks_extended
@@ -165,7 +165,7 @@ itrans_blq_log <- function(lloq, base) {
 #' it is too close to the lloq.
 #' 
 #' For ggplot2 scales.  This is not usually used directly.  See
-#' \code{blq_trans()} and \code{blq_log10_trans()} for the functions that are
+#' \code{blq_trans()} and \code{blq_log_trans()} for the functions that are
 #' more commonly used.
 #' 
 #' @inheritParams blq_trans
