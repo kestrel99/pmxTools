@@ -20,10 +20,12 @@ dgr_table(
 \item{dat}{An input data frame, with one row per unique individual.}
 
 \item{fields}{A named character vector where names are column names and values are
-descriptive labels. For backward compatibility, can also be an unnamed character
-vector with separate \code{names} argument.}
+descriptive labels. An element without a name is used as both column name and label.
+For backward compatibility, can also be an unnamed character vector of column names,
+with their labels in \code{names}.}
 
-\item{names}{Deprecated. Use a named vector for \code{fields} instead.}
+\item{names}{Deprecated. Use a named vector for \code{fields} instead. Ignored, with a
+warning, if \code{fields} is named.}
 
 \item{cutoff}{An integer defining the maximum number of unique values a variable should have to be considered categorical. Fields with more than this number of unique values are considered continuous for the purposes of the summary table (defaults to 7).}
 
@@ -35,7 +37,7 @@ vector with separate \code{names} argument.}
 
 \item{navars}{A vector containing values that are to be interpreted as missing (defaults to "-99" and "-999"). \code{NA} values are always considered to be missing.}
 
-\item{mtype}{The type of mean to apply; \code{geomean}, the geometric mean (default) or \code{mean}, the arithmetic mean.}
+\item{mtype}{The type of mean to apply; \code{geomean}, the geometric mean (default) or \code{mean}, the arithmetic mean. The geometric mean is of the positive values only.}
 }
 \value{
 A data frame containing a summary of all the fields listed in \code{fields}, for each individual in the dataset (the dataset should not contain duplicated individuals), conditioned on the field in \code{by}. Continuous values are summarized as median, mean, range and number of missing values. Categorical values are summarized as count and relative percentage.

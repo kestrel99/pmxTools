@@ -337,3 +337,53 @@ test_that("dgr_table() counts missing categorical values within groups", {
   # The ungrouped table agrees with the Total column
   expect_equal(result$Total, dgr_table(dat, c(SEX = "Sex"))$Total)
 })
+
+test_that("dgr_table() uses the labels in a named 'fields' when 'names' is also given", {
+  dat <- data.frame(ID = 1:4, AGE = c(30, 40, 50, 60), SEX = c("M", "F", "M", "M"))
+  expected <- dgr_table(dat, c(AGE = "Age (y)", SEX = "Sex"), cutoff = 3)
+
+  for (names in list(c("A", "S"), "A", character(0))) {
+    expect_warning(result <- dgr_table(dat, c(AGE = "Age (y)", SEX = "Sex"), names, cutoff = 3),
+                   "ignoring 'names'")
+    expect_equal(result, expected)
+  }
+})
+
+test_that("dgr_table() uses an unnamed element of 'fields' as both column and label", {
+  dat <- data.frame(ID = 1:4, AGE = c(30, 40, 50, 60), SEX = c("M", "F", "M", "M"))
+
+  result <- dgr_table(dat, c(AGE = "Age", "SEX"), cutoff = 3)
+
+  expect_equal(result, dgr_table(dat, c(AGE = "Age", SEX = "SEX"), cutoff = 3))
+})
+
+test_that("dgr_table() labels a variable by its column name when its label is missing", {
+  dat <- data.frame(ID = 1:4, AGE = c(30, 40, 50, 60), SEX = c("M", "F", "M", "M"))
+
+  expect_warning(legacy <- dgr_table(dat, c("AGE", "SEX"), c("Age", NA), cutoff = 3), "deprecated")
+  expect_equal(legacy$Variable[c(2, 3)], c("Age", "SEX"))
+  expect_equal(dgr_table(dat, c(AGE = "", SEX = "Sex"), cutoff = 3)$Variable[2], "AGE")
+})
+
+test_that("dgr_table() backward compatible API gives the same table as the named form", {
+  dat <- data.frame(
+    ID = 1:8, AGE = c(30, 40, 50, 60, 70, -99, 45, 55), SEX = c("M", "F", "M", "M", NA, "F", "F", "M"),
+    ARM = rep(c("A", "B"), 4)
+  )
+
+  expect_warning(legacy <- dgr_table(dat, c("AGE", "SEX"), c("Age", "Sex"), 3, 2, "ARM"), "deprecated")
+  expect_equal(legacy, dgr_table(dat, c(AGE = "Age", SEX = "Sex"), cutoff = 3, sig = 2, by = "ARM"))
+})
+
+test_that("dgr_table() takes the geometric mean of positive values only", {
+  dat <- data.frame(ID = 1:6, CONC = c(0, -1, 2, 8, 4, 16), ARM = c("A", "A", "B", "B", "B", "B"))
+
+  result <- dgr_table(dat, c(CONC = "Conc"), by = "ARM", cutoff = 3)
+  conc <- result[result$Variable == "Conc", ]
+
+  # Median and range are of all values
+  expect_equal(conc$Total, "3 (5.66)\n[-1 ; 16]")
+  expect_equal(conc$A, "-0.5 (NA)\n[-1 ; 0]")
+  expect_equal(conc$B, "6 (5.66)\n[2 ; 16]")
+})
+

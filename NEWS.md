@@ -1,3 +1,12 @@
+# pmxTools (development version)
+
+* `dgr_table()` fixes for the deprecated `names` argument and `fields`:
+  * If `fields` is named, its labels are used and `names` is ignored, as the warning says. Previously the labels came from `names`, so they were repeated or dropped when the lengths differed, and `names = character(0)` gave a table with no variables.
+  * An element of `fields` without a name is used as both column and label. Previously it stopped with `Column(s) not found in 'dat':`.
+  * A variable with a missing label is labelled by its column name, rather than `NA`.
+
+* `dgr_table()` takes the geometric mean of the positive values only, as before 1.6. Since then, any zero or negative value made it `NA`.
+
 # pmxTools 1.8.0
 
 * `datamap()` gains an `input_unit` argument (`"h"` or `"d"`) giving the unit of the time column. Times were previously assumed to be in hours, so times recorded in days were wrongly divided by 24 on the default day axis. The default, `"h"`, keeps the existing behavior.

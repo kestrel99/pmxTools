@@ -1,22 +1,35 @@
+# Columns to summarize and their labels, from `fields` (a named vector of
+# labels, possibly with some elements unnamed) or, in the deprecated form, an
+# unnamed vector of columns with their labels in `names`. An element without a
+# name gives its value as both column and label; a missing label is replaced by
+# the column name.
 #' @noRd
 parse_fields <- function(fields, names = NULL) {
-  if (!is.null(names)) {
-    if (!is.null(names(fields))) {
-      warning("Both 'fields' and 'names' provided. Using 'fields' names.")
-      return(list(fields = stats::setNames(unname(fields), names(fields)), labels = names))
+  fields <- unlist(fields)
+  cols <- base::names(fields)
+  if (!is.null(cols) && any(!is.na(cols) & cols != "")) {
+    if (!is.null(names)) {
+      warning("Both 'fields' and 'names' provided: using the labels in 'fields' and ignoring 'names'.",
+              call. = FALSE)
     }
-    if (length(fields) != length(names)) {
-      stop("'fields' and 'names' must have the same length")
+    labels <- as.character(fields)
+    unnamed <- is.na(cols) | cols == ""
+    cols[unnamed] <- labels[unnamed]
+  } else {
+    if (is.null(names)) {
+      stop("When 'fields' is unnamed, 'names' must be provided", call. = FALSE)
     }
-    warning("The 'names' argument is deprecated. Use a named vector: dgr_table(dat, c(FIELD = 'Label'))")
-    return(list(fields = stats::setNames(names, fields), labels = names))
+    cols <- as.character(fields)
+    labels <- as.character(unlist(names))
+    if (length(cols) != length(labels)) {
+      stop("'fields' and 'names' must have the same length", call. = FALSE)
+    }
+    warning("The 'names' argument is deprecated. Use a named vector: dgr_table(dat, c(FIELD = 'Label'))",
+            call. = FALSE)
   }
-  
-  if (is.null(names(fields))) {
-    stop("When 'fields' is unnamed, 'names' must be provided")
-  }
-  
-  list(fields = fields, labels = unname(fields))
+  no_label <- is.na(labels) | labels == ""
+  labels[no_label] <- cols[no_label]
+  list(columns = cols, labels = labels)
 }
 
 detect_field_type <- function(x, cutoff = 7) {
@@ -70,7 +83,9 @@ summarize_continuous <- function(dat, field, label, cutoff, sig, by, navars, mty
   }
   
   centre <- function(v) {
-    if (mtype == "geomean") gm(v, na.rm = TRUE) else mean(v, na.rm = TRUE)
+    if (mtype != "geomean") return(mean(v, na.rm = TRUE))
+    # The geometric mean is of the positive values only
+    if (any(v > 0, na.rm = TRUE)) gm(v, na.rm = TRUE, neg.rm = TRUE) else NA
   }
   cell <- function(v) {
     v_obs <- v[!is.na(v)]
@@ -189,15 +204,17 @@ as_tibble_row <- function(x, .name_repair = "unique") {
 #'
 #' @param dat An input data frame, with one row per unique individual.
 #' @param fields A named character vector where names are column names and values are
-#'   descriptive labels. For backward compatibility, can also be an unnamed character
-#'   vector with separate `names` argument.
-#' @param names Deprecated. Use a named vector for `fields` instead.
+#'   descriptive labels. An element without a name is used as both column name and label.
+#'   For backward compatibility, can also be an unnamed character vector of column names,
+#'   with their labels in `names`.
+#' @param names Deprecated. Use a named vector for `fields` instead. Ignored, with a
+#'   warning, if `fields` is named.
 #' @param cutoff An integer defining the maximum number of unique values a variable should have to be considered categorical. Fields with more than this number of unique values are considered continuous for the purposes of the summary table (defaults to 7).
 #' @param sig The number of significant digits summary values should have (defaults to 3).
 #' @param by The field to use for grouping (a string). If not \code{NULL} (the default), the summary table will contain columns for each unique value of this field, as well as a column summarizing across all fields.
 #' @param idvar The field in the dataset identifying each unique individual (defaults to "ID").
 #' @param navars A vector containing values that are to be interpreted as missing (defaults to "-99" and "-999"). `NA` values are always considered to be missing.
-#' @param mtype The type of mean to apply; `geomean`, the geometric mean (default) or `mean`, the arithmetic mean.
+#' @param mtype The type of mean to apply; `geomean`, the geometric mean (default) or `mean`, the arithmetic mean. The geometric mean is of the positive values only.
 #'
 #' @return A data frame containing a summary of all the fields listed in \code{fields}, for each individual in the dataset (the dataset should not contain duplicated individuals), conditioned on the field in \code{by}. Continuous values are summarized as median, mean, range and number of missing values. Categorical values are summarized as count and relative percentage.
 #'
@@ -223,7 +240,7 @@ dgr_table <- function(dat, fields, names = NULL, cutoff = 7, sig = 3,
                       mtype = "geomean") {
   
   field_info <- parse_fields(fields, names)
-  field_cols <- names(field_info$fields)
+  field_cols <- field_info$columns
   field_labels <- field_info$labels
   
   missing_cols <- setdiff(c(field_cols, by), base::names(dat))
