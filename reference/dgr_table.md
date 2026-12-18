@@ -28,12 +28,14 @@ dgr_table(
 - fields:
 
   A named character vector where names are column names and values are
-  descriptive labels. For backward compatibility, can also be an unnamed
-  character vector with separate `names` argument.
+  descriptive labels. An element without a name is used as both column
+  name and label. For backward compatibility, can also be an unnamed
+  character vector of column names, with their labels in `names`.
 
 - names:
 
-  Deprecated. Use a named vector for `fields` instead.
+  Deprecated. Use a named vector for `fields` instead. Ignored, with a
+  warning, if `fields` is named.
 
 - cutoff:
 
@@ -67,7 +69,8 @@ dgr_table(
 - mtype:
 
   The type of mean to apply; `geomean`, the geometric mean (default) or
-  `mean`, the arithmetic mean.
+  `mean`, the arithmetic mean. The geometric mean is of the positive
+  values only.
 
 ## Value
 

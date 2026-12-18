@@ -67,12 +67,14 @@
 
 <dt id="arg-fields">fields<a class="anchor" aria-label="anchor" href="#arg-fields"></a></dt>
 <dd><p>A named character vector where names are column names and values are
-descriptive labels. For backward compatibility, can also be an unnamed character
-vector with separate <code>names</code> argument.</p></dd>
+descriptive labels. An element without a name is used as both column name and label.
+For backward compatibility, can also be an unnamed character vector of column names,
+with their labels in <code>names</code>.</p></dd>
 
 
 <dt id="arg-names">names<a class="anchor" aria-label="anchor" href="#arg-names"></a></dt>
-<dd><p>Deprecated. Use a named vector for <code>fields</code> instead.</p></dd>
+<dd><p>Deprecated. Use a named vector for <code>fields</code> instead. Ignored, with a
+warning, if <code>fields</code> is named.</p></dd>
 
 
 <dt id="arg-cutoff">cutoff<a class="anchor" aria-label="anchor" href="#arg-cutoff"></a></dt>
@@ -96,7 +98,7 @@ vector with separate <code>names</code> argument.</p></dd>
 
 
 <dt id="arg-mtype">mtype<a class="anchor" aria-label="anchor" href="#arg-mtype"></a></dt>
-<dd><p>The type of mean to apply; <code>geomean</code>, the geometric mean (default) or <code>mean</code>, the arithmetic mean.</p></dd>
+<dd><p>The type of mean to apply; <code>geomean</code>, the geometric mean (default) or <code>mean</code>, the arithmetic mean. The geometric mean is of the positive values only.</p></dd>
 
 </dl></div>
     <div class="section level2">

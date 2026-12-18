@@ -38,6 +38,17 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="pmxtools-development-version">pmxTools (development version)<a class="anchor" aria-label="anchor" href="#pmxtools-development-version"></a></h2>
+<ul><li>
+<code><a href="../reference/dgr_table.html">dgr_table()</a></code> fixes for the deprecated <code>names</code> argument and <code>fields</code>:
+<ul><li>If <code>fields</code> is named, its labels are used and <code>names</code> is ignored, as the warning says. Previously the labels came from <code>names</code>, so they were repeated or dropped when the lengths differed, and <code>names = character(0)</code> gave a table with no variables.</li>
+<li>An element of <code>fields</code> without a name is used as both column and label. Previously it stopped with <code>Column(s) not found in 'dat':</code>.</li>
+<li>A variable with a missing label is labelled by its column name, rather than <code>NA</code>.</li>
+</ul></li>
+<li>
+<code><a href="../reference/dgr_table.html">dgr_table()</a></code> takes the geometric mean of the positive values only, as before 1.6. Since then, any zero or negative value made it <code>NA</code>.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.8.0" id="pmxtools-180">pmxTools 1.8.0<a class="anchor" aria-label="anchor" href="#pmxtools-180"></a></h2>
 <ul><li><p><code><a href="../reference/datamap.html">datamap()</a></code> gains an <code>input_unit</code> argument (<code>"h"</code> or <code>"d"</code>) giving the unit of the time column. Times were previously assumed to be in hours, so times recorded in days were wrongly divided by 24 on the default day axis. The default, <code>"h"</code>, keeps the existing behavior.</p></li>
 <li><p><code><a href="../reference/get_est_table.html">get_est_table()</a></code> now works for runs without a covariance step, giving <code>NA</code> for <code>RSE</code> and <code>CI95</code> with a warning. Previously it stopped with an error.</p></li>

@@ -1,5 +1,21 @@
 # Changelog
 
+## pmxTools (development version)
+
+- [`dgr_table()`](https://kestrel99.github.io/pmxTools/reference/dgr_table.md)
+  fixes for the deprecated `names` argument and `fields`:
+  - If `fields` is named, its labels are used and `names` is ignored, as
+    the warning says. Previously the labels came from `names`, so they
+    were repeated or dropped when the lengths differed, and
+    `names = character(0)` gave a table with no variables.
+  - An element of `fields` without a name is used as both column and
+    label. Previously it stopped with `Column(s) not found in 'dat':`.
+  - A variable with a missing label is labelled by its column name,
+    rather than `NA`.
+- [`dgr_table()`](https://kestrel99.github.io/pmxTools/reference/dgr_table.md)
+  takes the geometric mean of the positive values only, as before 1.6.
+  Since then, any zero or negative value made it `NA`.
+
 ## pmxTools 1.8.0
 
 - [`datamap()`](https://kestrel99.github.io/pmxTools/reference/datamap.md)
