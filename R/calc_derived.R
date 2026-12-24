@@ -54,9 +54,8 @@ find_peak <- function(conc_fun, tend, step, dose, at = NULL, max_doublings = 8) 
 # The concentration functions derive their rate constants with
 # calc_derived_*(), which warns about flip-flop kinetics on every call.  The
 # calling calc_derived_*() warns once itself, so silence the repeats.
-is_flipflop <- function(w) startsWith(conditionMessage(w), "Flip-flop")
 muffle_flipflop <- function(w) {
-  if (is_flipflop(w)) invokeRestart("muffleWarning")
+  if (startsWith(conditionMessage(w), "Flip-flop")) invokeRestart("muffleWarning")
 }
 quiet_flipflop <- function(expr) withCallingHandlers(expr, warning = muffle_flipflop)
 
@@ -86,8 +85,9 @@ derived_rowwise <- function(fun, args) {
   }
   if (n == 1 || is.null(args[["dose"]])) return(NULL)
 
-  # The flip-flop warning is given once, however many sets it applies to
-  flipflop <- new.env(parent = emptyenv())
+  # Each warning is given once, however many sets it applies to
+  seen <- new.env(parent = emptyenv())
+  seen$warnings <- list()
   rows <- lapply(seq_len(n), function(i) {
     row_args <- args
     row_args[names(vec)] <- lapply(vec, function(x) x[min(i, length(x))])
@@ -95,14 +95,12 @@ derived_rowwise <- function(fun, args) {
     withCallingHandlers(
       if (i == 1) run() else suppressMessages(run()),
       warning = function(w) {
-        if (is_flipflop(w)) {
-          flipflop$warning <- w
-          invokeRestart("muffleWarning")
-        }
+        seen$warnings[[conditionMessage(w)]] <- w
+        invokeRestart("muffleWarning")
       }
     )
   })
-  if (!is.null(flipflop$warning)) warning(flipflop$warning)
+  for (w in seen$warnings) warning(w)
 
   if (!is.list(rows[[1]])) return(unlist(rows))
   fields <- names(rows[[1]])

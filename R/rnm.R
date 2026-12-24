@@ -646,6 +646,7 @@ rnm <-
     THETAs$CV[is.na(f$cvthetas)] <- " "
     THETAs$CI[is.na(f$cvthetas)] <- " "
     THETAs$CIE[is.na(f$cvthetas)] <- " "
+    THETAs$fchCss[is.na(f$cvthetas)] <- " "
     names(THETAs)[5] <- paste(as.character(Pci), "% CI", sep = "")
     NameCI <- paste("Estimate", " (", names(THETAs)[5], ")", sep = "")
     names(THETAs)[6] <- NameCI

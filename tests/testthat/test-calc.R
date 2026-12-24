@@ -494,6 +494,9 @@ test_that("calc_derived_*() warns once when absorption is slower than the termin
   # One warning for several parameter sets, whichever of them it applies to
   w <- capture_warnings(suppressMessages(calc_derived_1cpt(CL = c(1, 5, 5), V = 10, ka = 0.4, dose = 1)))
   expect_length(w, 1)
+  w <- capture_warnings(suppressMessages(calc_derived_1cpt(CL = 1:3, V = 10, ka = 1, dur = 1, dose = 1)))
+  expect_length(w, 1)
+  expect_match(w, "^Only one of")
 })
 
 test_that("concentrations are matched element by element when times and parameters are vectors", {
@@ -642,6 +645,9 @@ test_that("disposition rate constants satisfy their defining equations for extre
   for (V3 in c(4614, 1e7, 1e10)) {
     d <- calc_derived_3cpt(CL = 29.4, V1 = 23.4, V2 = 114, V3 = V3, Q2 = 270, Q3 = 73, sigdig = Inf)
     expect_equal(d$alpha * d$beta * d$gamma, d$k10 * d$k21 * d$k31, tolerance = 1e-14, info = V3)
+    expect_equal(d$alpha + d$beta + d$gamma, d$k10 + d$k12 + d$k21 + d$k13 + d$k31, tolerance = 1e-14, info = V3)
+    expect_equal(d$alpha * (d$beta + d$gamma) + d$beta * d$gamma,
+                 d$k10 * (d$k21 + d$k31) + d$k21 * (d$k13 + d$k31) + d$k12 * d$k31, tolerance = 1e-12, info = V3)
     expect_equal(d$trueA / d$alpha + d$trueB / d$beta + d$trueC / d$gamma, 1 / 29.4, tolerance = 1e-9, info = V3)
   }
 })
