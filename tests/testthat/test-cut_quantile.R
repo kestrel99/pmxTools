@@ -238,3 +238,23 @@ test_that("cut_quantile with id uses a subject's value when some records lack it
   dat$AGE[1] <- 21
   expect_error(cut_quantile(dat, "AGE", n_groups = 2, id = "ID"), "conflicting values")
 })
+
+test_that("cut_quantile() accepts 2 to 5 groups only", {
+  dat <- data.frame(A = 1:60)
+  for (n in 2:5) expect_equal(nlevels(cut_quantile(dat, "A", n_groups = n)[[2]]), n)
+  for (n in list(1, 6, NA, c(4, 6))) expect_error(cut_quantile(dat, "A", n_groups = n), "must be 2, 3, 4 or 5")
+})
+
+test_that("cut_quantile() replaces the columns of an earlier call when `id` is used", {
+  dat <- data.frame(ID = 1:8, A = 1:8)
+  once <- cut_quantile(dat, "A", id = "ID")
+  expect_equal(cut_quantile(once, "A", id = "ID"), once)
+})
+
+test_that("missing codes listed for one variable do not apply to others", {
+  dat <- data.frame(A = c(99, 1:8), B = c(99, 1:8), C = c(-99, 1:8))
+  result <- cut_quantile(dat, c("A", "B", "C"), n_groups = 2, missing_codes = list(A = 99))
+  expect_equal(result$AH2C[1], NA_character_)
+  expect_equal(result$BH2C[1], "H2")
+  expect_equal(result$CH2C[1], NA_character_)
+})

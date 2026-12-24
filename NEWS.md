@@ -13,6 +13,16 @@
 
 * `breaks_blq_general()` no longer stops with an error when there is only one break, or lists the LLOQ twice when it is already a break.
 
+* `get_auc()` returns `NA` for a subject with a single record. Such subjects were left out of the result, and it stopped with an error if there were no others.
+
+* `table_rtf()` keeps line breaks within a cell, as in the output of `dgr_table()`, writes only the header for a table with no rows, and no longer leaves output diverted to `outFile` after an error.
+
+* `cut_quantile()` stops unless the number of groups is 2 to 5, as documented; more groups gave columns named `NA`. With `id`, columns from an earlier call are replaced, rather than duplicated with the suffixes `.x` and `.y`. If `missing_codes` is a list, a variable not in it uses the default codes, rather than those of the first variable listed.
+
+* `datamap()` draws lines for every event type with `line = TRUE`, not only the first, and stops if `time_unit` is not `"d"` or `"h"`. Any other value was taken as days, including `"hours"`.
+
+* `plot_nmprogress()` draws the line at zero change that `idlineCol` describes, no longer needs the NONMEM output file itself (only the `.ext` file), and stops if `metric` is not `"est"` or `"perc"`.
+
 # pmxTools 1.8.0
 
 * `datamap()` gains an `input_unit` argument (`"h"` or `"d"`) giving the unit of the time column. Times were previously assumed to be in hours, so times recorded in days were wrongly divided by 24 on the default day axis. The default, `"h"`, keeps the existing behavior.

@@ -16,7 +16,8 @@ get_auc(data, time = "TIME", id = "ID", dv = "DV")
 \item{dv}{A string containing the name of the dependent variable column in \code{data}.}
 }
 \value{
-A data frame containing one AUC value for every subject as defined by \code{id}.
+A data frame containing one AUC value for every subject as defined by \code{id}. It is
+\code{NA} for a subject with a single record, which has no interval to integrate over.
 
 Based on the \code{AUC} function originally written by Leonid Gibiansky in package MIfuns 5.1, from Metrum Institute.
 }

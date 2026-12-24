@@ -30,3 +30,23 @@ test_that("datamap() facets by group", {
   points <- Filter(function(d) "shape" %in% names(d), built$data)
   expect_equal(sum(vapply(points, nrow, 1L)), nrow(dat))
 })
+
+test_that("datamap() stops for an unknown time_unit", {
+  dat <- data.frame(ID = 1, TIME = c(0, 24), TYPE = c(1, 0))
+  for (unit in list("hours", NA, NULL, c("d", "h"))) {
+    expect_error(datamap(dat, time_unit = unit), "`time_unit` must be")
+  }
+})
+
+test_that("datamap() draws lines for every event type that asks for them", {
+  dat <- data.frame(ID = 1, TIME = c(0, 24, 48, 72, 96), TYPE = c(1, 0, 0, 2, 2))
+  events <- list(
+    dose = list(value = 1, line = FALSE), pk = list(value = 0, line = TRUE), pd = list(value = 2, line = TRUE)
+  )
+  lines_drawn <- function(...) {
+    layers <- datamap(dat, events = events, ...)$layers
+    sum(vapply(layers, function(l) inherits(l$geom, "GeomLine"), NA))
+  }
+  expect_equal(lines_drawn(), 2)
+  expect_equal(lines_drawn(show_lines = FALSE), 0)
+})

@@ -8,7 +8,8 @@
 #'   - Single value applied to all variables
 #'   - Vector applied in order
 #'   - Named list for per-variable settings, matched to `var` by name
-#' @param missing_codes Values to treat as missing (defaults to c(-99, -999)).
+#' @param missing_codes Values to treat as missing (defaults to c(-99, -999)). Can be a
+#'   named list of values per variable; the defaults apply to variables not in it.
 #' @param blq_label Label for BLQ/zero values (defaults to "BLQ").
 #' @param unit Unit for display, appended to interval labels. Can be single
 #'   value or named list per variable.
@@ -68,6 +69,9 @@ cut_quantile <- function(dat,
                          verbose = FALSE) {
 
   cuts <- parse_cuts_input(var, n_groups)
+  if (!all(cuts$n_groups %in% 2:5)) {
+    stop("The number of quantile groups must be 2, 3, 4 or 5.", call. = FALSE)
+  }
 
   if (!is.null(id)) {
     dat <- check_and_prepare_id(dat, cuts$variable, id, missing_codes)
@@ -212,6 +216,8 @@ map_cuts_to_original <- function(dat, dat_subj, id, cuts) {
 
   subj_cuts <- dat_subj[, colnames(dat_subj) %in% subj_cols_to_join, drop = FALSE]
 
+  # Replace the columns of an earlier call, as happens without `id`
+  dat <- dat[, !colnames(dat) %in% setdiff(colnames(subj_cuts), id), drop = FALSE]
   dat <- left_join(dat, subj_cuts, by = id)
 
   dat
@@ -235,7 +241,7 @@ cuts_unit <- function(var, unit, v) {
 
 cuts_missing_codes <- function(var, missing_codes, v) {
   if (is.list(missing_codes) && !is.null(names(missing_codes))) {
-    return(missing_codes[[v]] %||% missing_codes[[1]])
+    return(missing_codes[[v]] %||% c(-99, -999))
   }
   missing_codes
 }

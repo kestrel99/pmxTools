@@ -14,7 +14,8 @@ table_rtf(
 )
 }
 \arguments{
-\item{df}{A data frame.}
+\item{df}{A data frame. Text is written as it is, so RTF markup in it takes effect, except
+that a line break becomes a line break within the cell.}
 
 \item{outFile}{A filename for writing the table to. If \code{NULL}, writes to console.}
 

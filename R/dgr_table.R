@@ -212,7 +212,7 @@ as_tibble_row <- function(x, .name_repair = "unique") {
 #' @param cutoff An integer defining the maximum number of unique values a variable should have to be considered categorical. Fields with more than this number of unique values are considered continuous for the purposes of the summary table (defaults to 7).
 #' @param sig The number of significant digits summary values should have (defaults to 3).
 #' @param by The field to use for grouping (a string). If not \code{NULL} (the default), the summary table will contain columns for each unique value of this field, as well as a column summarizing across all fields.
-#' @param idvar The field in the dataset identifying each unique individual (defaults to "ID").
+#' @param idvar Not used; kept so that existing calls work. `dat` must already have one row per individual.
 #' @param navars A vector containing values that are to be interpreted as missing (defaults to "-99" and "-999"). `NA` values are always considered to be missing.
 #' @param mtype The type of mean to apply; `geomean`, the geometric mean (default) or `mean`, the arithmetic mean. The geometric mean is of the positive values only.
 #'

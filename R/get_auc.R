@@ -5,7 +5,8 @@
 #' @param id A string containing the name of the ID column (defining subject level data) in \code{data}.
 #' @param dv A string containing the name of the dependent variable column in \code{data}.
 #'
-#' @return A data frame containing one AUC value for every subject as defined by \code{id}.
+#' @return A data frame containing one AUC value for every subject as defined by \code{id}. It is
+#'   \code{NA} for a subject with a single record, which has no interval to integrate over.
 #'
 #' Based on the \code{AUC} function originally written by Leonid Gibiansky in package MIfuns 5.1, from Metrum Institute.
 #'
@@ -31,9 +32,10 @@ get_auc <- function (data, time = "TIME", id = "ID", dv = "DV")
     start <- end - 1
     area <- (data[[time]][end] - data[[time]][start]) *
       (data[[dv]][end] + data[[dv]][start]) / 2
-    AUC <- stats::aggregate.data.frame(area, by = list(data[[id]][end]),
-                                FUN = sum)
-    names(AUC) <- c(id, "AUC")
+    ids <- unique(data[[id]])
+    subject <- factor(match(data[[id]][end], ids), levels = seq_along(ids))
+    total <- vapply(split(area, subject), function(a) if (length(a) > 0) sum(a) else NA_real_, numeric(1))
+    AUC <- stats::setNames(data.frame(ids, unname(total)), c(id, "AUC"))
     return(AUC)
   }
   data %>% dplyr::group_by_at(id) %>% auc_sub()
