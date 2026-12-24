@@ -7,7 +7,7 @@
 \usage{
 itrans_blq_linear(lloq)
 
-itrans_blq_log(lloq, base)
+itrans_blq_log(lloq, base = 10)
 }
 \arguments{
 \item{lloq}{The value of the lower limit of quantification as a numeric

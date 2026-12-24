@@ -7,6 +7,12 @@
 
 * `dgr_table()` takes the geometric mean of the positive values only, as before 1.6. Since then, any zero or negative value made it `NA`.
 
+* `blq_trans()` and `blq_log_trans()` label the axis when every value is below the LLOQ. The only break was at the LLOQ, outside the range drawn, so the axis had no tick. `breaks_blq_general()` gains a `multiplier` argument for this.
+
+* `blq_log_trans()` uses `base` for the axis breaks and the name of the transformation, which were always those of base 10. `itrans_blq_log()` has the default `base = 10`, like `ftrans_blq_log()`.
+
+* `breaks_blq_general()` no longer stops with an error when there is only one break, or lists the LLOQ twice when it is already a break.
+
 # pmxTools 1.8.0
 
 * `datamap()` gains an `input_unit` argument (`"h"` or `"d"`) giving the unit of the time column. Times were previously assumed to be in hours, so times recorded in days were wrongly divided by 24 on the default day axis. The default, `"h"`, keeps the existing behavior.

@@ -109,3 +109,62 @@ test_that("label_blq works", {
     info="lloq_text is used, even if very nearly LLOQ (to allow for machine precision differences)"
   )
 })
+
+# The y-axis breaks and labels that ggplot2 draws (those outside the range are NA)
+drawn_y_axis <- function(y, transform) {
+  p <- ggplot2::ggplot(data.frame(x = seq_along(y), y = y), ggplot2::aes(x, y)) +
+    ggplot2::geom_point() +
+    ggplot2::scale_y_continuous(transform = transform)
+  axis <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y
+  drawn <- !is.na(axis$get_breaks())
+  list(breaks = axis$get_breaks()[drawn], labels = axis$get_labels()[drawn])
+}
+
+test_that("an axis with only BLQ values has a break where they are drawn", {
+  skip_if_not_installed("ggplot2", "3.5.0")
+  expect_equal(
+    drawn_y_axis(c(0, 0, 0), blq_trans(lloq = 1)),
+    list(breaks = 0.5, labels = "<1")
+  )
+  expect_equal(
+    drawn_y_axis(c(0, NA, 0.2), blq_trans(lloq = 2, multiplier = 0.8, lloq_text = "BLQ")),
+    list(breaks = 1.6, labels = "BLQ")
+  )
+  expect_equal(
+    drawn_y_axis(c(0, 0, 0), blq_log_trans(lloq = 1)),
+    list(breaks = log10(0.5), labels = "<1")
+  )
+  expect_equal(
+    drawn_y_axis(c(0, 0, 0), blq_log_trans(lloq = 3, base = 2)),
+    list(breaks = log2(1.5), labels = "<3")
+  )
+})
+
+test_that("breaks_blq_general uses the multiplier only when all values are BLQ", {
+  linear <- function(...) breaks_blq_general(lloq = 3, breakfun = scales::breaks_extended, ...)
+  expect_equal(linear()(c(1, NA)), 3)
+  expect_equal(linear(multiplier = 0.5)(c(1, NA)), 1.5)
+  # Limits that are the LLOQ itself, exactly or after rounding
+  expect_equal(linear(multiplier = 0.5)(c(3, 3)), 1.5)
+  expect_equal(linear(multiplier = 0.5)(rep(3 * (1 + 1e-12), 2)), 1.5)
+  expect_equal(linear(multiplier = 0.5)(1:100), linear()(1:100))
+  expect_equal(linear(multiplier = 0.5)(NA_real_), linear()(NA_real_))
+})
+
+test_that("breaks_blq_general handles a single break and an LLOQ that is a break", {
+  fixed <- function(breaks) function(n, ...) function(x, n) breaks
+  expect_equal(breaks_blq_general(lloq = 1, breakfun = fixed(10))(c(0, 10)), c(1, 10))
+  expect_equal(breaks_blq_general(lloq = 1, breakfun = fixed(1))(c(0, 10)), 1)
+  expect_equal(breaks_blq_general(lloq = 1, breakfun = fixed(c(1, 1.2, 10)), trans = log)(c(0, 10)), c(1, 1.2, 10))
+})
+
+test_that("blq_log_trans uses its base for the name and breaks", {
+  expect_equal(blq_log_trans(lloq = 1)$name, "blq-log10-1")
+  expect_equal(blq_log_trans(lloq = 1, base = 2)$name, "blq-log2-1")
+  expect_equal(blq_log_trans(lloq = 1, base = 2)$breaks(c(0, 16)), c(1, 2, 4, 8, 16))
+  expect_equal(
+    blq_log_trans(lloq = 1)$breaks(c(0, 1000)),
+    blq_log_trans(lloq = 1, base = 10)$breaks(c(0, 1000))
+  )
+  expect_equal(itrans_blq_log(lloq = 0.1)(c(-10, 0, 2)), c(0.1, 1, 100))
+})
