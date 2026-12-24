@@ -18,15 +18,8 @@ gm <- function(x, na.rm=FALSE, neg.rm=FALSE) {
   if (na.rm) z <- z[!is.na(z)]
   if (neg.rm) z <- z[z > 0]
 
-  if(any(is.na(z))) {
-    out <- as.numeric(NA)
-  }
-  if(length(z[z<=0])>0) {
-    out <- NA
-  } else {
-    out <- exp(mean(log(z)))
-  }
-  out
+  if (anyNA(z) || any(z <= 0)) return(NA_real_)
+  exp(mean(log(z)))
 }
 
 #' Calculate percentage coefficient of variation

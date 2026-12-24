@@ -144,9 +144,8 @@ test_that("breaks_blq_general uses the multiplier only when all values are BLQ",
   linear <- function(...) breaks_blq_general(lloq = 3, breakfun = scales::breaks_extended, ...)
   expect_equal(linear()(c(1, NA)), 3)
   expect_equal(linear(multiplier = 0.5)(c(1, NA)), 1.5)
-  # Limits that are the LLOQ itself, exactly or after rounding
+  # ggplot2 gives the LLOQ itself as the limits of all-BLQ data
   expect_equal(linear(multiplier = 0.5)(c(3, 3)), 1.5)
-  expect_equal(linear(multiplier = 0.5)(rep(3 * (1 + 1e-12), 2)), 1.5)
   expect_equal(linear(multiplier = 0.5)(1:100), linear()(1:100))
   expect_equal(linear(multiplier = 0.5)(NA_real_), linear()(NA_real_))
 })
@@ -167,4 +166,15 @@ test_that("blq_log_trans uses its base for the name and breaks", {
     blq_log_trans(lloq = 1, base = 10)$breaks(c(0, 1000))
   )
   expect_equal(itrans_blq_log(lloq = 0.1)(c(-10, 0, 2)), c(0.1, 1, 100))
+})
+
+test_that("values at the LLOQ, exactly or within rounding error, keep the tick at the LLOQ", {
+  skip_if_not_installed("ggplot2", "3.5.0")
+  for (y in list(c(3, 3), c(3, 3 * (1 + 1e-9)))) {
+    axis <- drawn_y_axis(y, blq_trans(lloq = 3))
+    expect_equal(axis$breaks[1], 3)
+    expect_equal(axis$labels[1], "<3")
+  }
+  axis <- drawn_y_axis(c(1, 5, 50), blq_log_trans(lloq = 3))
+  expect_equal(axis$labels, c("<3", "10", "30"))
 })

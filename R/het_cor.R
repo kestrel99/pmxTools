@@ -146,6 +146,9 @@ polychoric_rho <- function(x, y, max_cor = 0.9999) {
 }
 
 polyserial_rho <- function(x, y, max_cor = 0.9999) {
+  if (any(is.infinite(x))) {
+    stop("Polyserial correlation needs finite numeric values", call. = FALSE)
+  }
   y <- droplevels(y)
   if (nlevels(y) < 2 || length(x) < 2 || stats::sd(x) == 0) return(NA_real_)
   z <- (x - mean(x)) / stats::sd(x)

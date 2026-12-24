@@ -227,21 +227,21 @@ cuts_unit <- function(var, unit, v) {
   if (is.null(unit)) {
     return(NULL)
   }
-  if (is.character(unit) && length(unit) == 1) {
+  if (is.character(unit) && length(unit) == 1 && is.null(names(unit))) {
     return(unit)
   }
   if (is.list(unit) && !is.null(names(unit))) {
     return(unit[[v]])
   }
   if (is.character(unit) && !is.null(names(unit))) {
-    return(unit[v])
+    return(if (v %in% names(unit)) unname(unit[v]))
   }
   NULL
 }
 
 cuts_missing_codes <- function(var, missing_codes, v) {
   if (is.list(missing_codes) && !is.null(names(missing_codes))) {
-    return(missing_codes[[v]] %||% c(-99, -999))
+    return(if (v %in% names(missing_codes)) missing_codes[[v]] else c(-99, -999))
   }
   missing_codes
 }

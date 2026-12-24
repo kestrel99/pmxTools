@@ -279,3 +279,8 @@ test_that("plot_scm() starts the backward search from the last model selected", 
   expect_length(full, 1)
   expect_match(full, "- Model: CLAGE-2_F2", fixed = TRUE)
 })
+
+test_that("read_scm() numbers the backward steps from 1", {
+  res <- read_scm(local_full_scm_dir())
+  expect_equal(as.character(res$backward$Step), c("1", "1", "1", "2", "2", "3"))
+})

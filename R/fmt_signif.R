@@ -13,7 +13,8 @@
 #' @export
 
 fmt_signif <- function(x, digits=3) {
-  x[is.na(x)] <- -1000000000
+  missing <- is.na(x)
+  x[missing] <- 0
   x <- signif(x, digits)
   om <- floor(log10(abs(x)))
   om[is.infinite(om)] <- 0
@@ -21,6 +22,6 @@ fmt_signif <- function(x, digits=3) {
   dp[which(dp<0)] <- 0
   
   x <- sprintf(paste("%.",dp, "f", sep=""), x)
-  x[x=="-1000000000"] <- "-"
+  x[missing] <- "-"
   return(x)
 }

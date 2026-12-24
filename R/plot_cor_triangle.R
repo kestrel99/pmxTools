@@ -27,6 +27,7 @@ plot_cor_triangle <- function(R, types = NULL, labels = character(),
     stop("`R` must be a square matrix with column names", call. = FALSE)
   }
   vars <- colnames(R)
+  if (is.null(rownames(R))) rownames(R) <- vars
   bad_labels <- is.null(names(labels)) || !all(names(labels) %in% vars)
   if (length(labels) && bad_labels) {
     stop("`labels` must be named by variables in R", call. = FALSE)

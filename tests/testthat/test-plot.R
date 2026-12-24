@@ -58,3 +58,20 @@ test_that("plot_nmprogress() stops for input it cannot plot", {
   writeLines(c(ext, sub("TABLE NO.     1", "TABLE NO.     2", ext, fixed = TRUE)), file.path(dir, "run1.ext"))
   expect_error(plot_nmprogress(file.path(dir, "run1")), "More than one estimation step")
 })
+
+test_that("plot_nmprogress() needs a single metric", {
+  expect_error(plot_nmprogress("run1", metric = character(0)), "valid metric")
+  expect_error(plot_nmprogress("run1", metric = c("est", "perc")), "valid metric")
+})
+
+test_that("plot_dist() styles the point for every slab type and drops missing values silently", {
+  dat <- data.frame(y = c(1:9, NA))
+  for (type in c("pdf", "cdf", "ccdf", "histogram")) {
+    pdf(NULL)
+    p <- expect_no_warning(plot_dist(dat, "y", he_slab_type = type, he_point_colour = "blue", he_point_size = 5, na.rm = TRUE))
+    dev.off()
+    params <- c(p$layers[[1]]$aes_params, p$layers[[1]]$geom_params)
+    expect_equal(params$point_colour, "blue", info = type)
+    expect_equal(params$point_size, 5, info = type)
+  }
+})

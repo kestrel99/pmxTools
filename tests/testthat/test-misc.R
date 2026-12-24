@@ -75,3 +75,17 @@ test_that("table_rtf() restores the output connection after an error", {
   table_rtf(data.frame(a = 1), outFile = file)
   expect_equal(readLines(file), capture.output(table_rtf(data.frame(a = 1))))
 })
+
+test_that("fmt_signif() marks only missing values, whatever the number of digits", {
+  expect_equal(fmt_signif(c(NA, 2), digits = 11), c("-", "2.0000000000"))
+  expect_equal(fmt_signif(-1e9, digits = 3), "-1000000000")
+  expect_equal(fmt_signif(c(36.44, 0, NA)), c("36.4", "0.00", "-"))
+})
+
+test_that("plot_cor_triangle() needs only column names", {
+  R <- matrix(c(1, 0.5, 0.2, 0.5, 1, 0.3, 0.2, 0.3, 1), 3, dimnames = list(NULL, c("WT", "AGE", "HT")))
+  named <- R
+  rownames(named) <- colnames(R)
+  expect_equal(plot_cor_triangle(R)$data, plot_cor_triangle(named)$data)
+  expect_equal(plot_cor_triangle(R)$data$r, c(0.5, 0.2, 0.3))
+})

@@ -170,31 +170,29 @@ itrans_blq_log <- function(lloq, base=10) {
 #'   were not present.
 #' @param trans A parameter translation function (typically either
 #'   \code{identity} for linear scale or \code{log} for log scale).
+#' @param ... passed as \code{breakfun(n=n, ...)}
 #' @param multiplier The \code{multiplier} of the transformation. When all values
 #'   are at or below the \code{lloq}, the only break is \code{lloq*multiplier},
 #'   where the transformation displays them, or \code{lloq} if \code{multiplier}
 #'   is \code{NULL} (the default).
-#' @param ... passed as \code{breakfun(n=n, ...)}
 #' @return A function for calculating breaks with arguments \code{x} and
 #'   \code{n}
 #' @family BLQ Transformation
 #' @examples
 #' breaks_blq_general(lloq=3, breakfun=scales::breaks_extended)(1:100, n=5)
 #' @export
-breaks_blq_general <- function(lloq, breakfun, trans=identity, multiplier=NULL, ...) {
+breaks_blq_general <- function(lloq, breakfun, trans=identity, ..., multiplier=NULL) {
   force(lloq)
   force(breakfun)
   force(trans)
   force(multiplier)
-  # Allow for rounding when a transformed LLOQ is transformed back
-  lloq_upper <- lloq*(1+sqrt(.Machine$double.eps))
   function(x, n=5) {
     if (all(is.na(x))) {
       # If all data are NA, then the normal way to create all-NA breaks should be used
       breakfun(n=n, ...)(x=x, n=n)
-    } else if (all(x <= lloq_upper, na.rm=TRUE)) {
+    } else if (all(x <= lloq, na.rm=TRUE)) {
       # ggplot2 gives the limits after the inverse transformation, which returns
-      # the LLOQ for BLQ values, but the axis only covers their display position.
+      # exactly the LLOQ for BLQ values, but the axis only covers their display position.
       if (is.null(multiplier)) lloq else lloq*multiplier
     } else {
       x_mask_blq <- !is.na(x) & x < lloq
@@ -202,7 +200,7 @@ breaks_blq_general <- function(lloq, breakfun, trans=identity, multiplier=NULL, 
       x_loq_censored[x_mask_blq] <- lloq
       # Use a standard function to generate normal breaks
       breaks_orig <- breakfun(n=n, ...)(x=x_loq_censored, n=n)
-      breaks_has_blq <- any(breaks_orig < lloq_upper)
+      breaks_has_blq <- any(breaks_orig < lloq*(1+sqrt(.Machine$double.eps)))
       # Drop breaks below the LLOQ
       breaks_final <- breaks_orig[breaks_orig >= lloq]
       if (length(breaks_final) == 0) {

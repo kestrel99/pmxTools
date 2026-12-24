@@ -231,7 +231,9 @@ merge_firstonly <- function(long, short) {
 clean_nmtable <- function(tab) {
   automatic_rownames <- .row_names_info(tab) < 0L
   pattern <- "^[[:space:]]*([[:alpha:]].*)"
-  tab <- tab[!grepl(pattern, tab[[1]]), , drop=FALSE]
+  # NaN, NA and Inf are data that R converts to numbers
+  numbers <- toupper(trimws(tab[[1]])) %in% c("NAN", "NA", "INF", "INFINITY")
+  tab <- tab[numbers | !grepl(pattern, tab[[1]]), , drop=FALSE]
   tab[] <- lapply(tab, as.numeric)
   # Renumber automatic row names after dropping rows; keep real labels (e.g.
   # parameter names read with row.names=1)
@@ -294,12 +296,13 @@ read_nm_multi_table <- function(fileName, header=TRUE, ..., simplify=TRUE, table
     current_table_name <- file_data[new_tables[idx]]
     
     tmptab <- utils::read.table(
-      textConnection(file_data[start_line:end_line]),
+      text=file_data[start_line:end_line],
       header=header, ...
     )
     
     # scan to ensure no remaining column headers or other text pollution
-    ret[[current_table_name]] <- clean_nmtable(tmptab)
+    # Tables can share a banner, so add each rather than assigning by name
+    ret <- c(ret, stats::setNames(list(clean_nmtable(tmptab)), current_table_name))
   }
   if (simplify & (length(ret) == 1)) {
     # Simplify to just the matrix in the common case of a single estimation

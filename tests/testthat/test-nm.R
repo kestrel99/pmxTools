@@ -422,3 +422,61 @@ test_that("read_nm_all(quiet = TRUE) prints no messages", {
   )
   expect_equal(res$tables$DV, c(0, 5))
 })
+
+test_that("confidence intervals are NA for fixed OMEGAs and SIGMAs, whatever the separator", {
+  for (sep in c("-", ", ")) {
+    expect_identical(get_sigma(nm1, "95ci", sep = sep)[1, 1], NA_character_)
+    expect_identical(get_sigma(nm1, "all", sep = sep)$Sigma95CI[1, 1], NA_character_)
+    omega <- get_omega(nm1, "95ci", sep = sep, sigdig = 3)
+    expect_identical(omega[1, 2], NA_character_)
+    expect_identical(omega[1, 1], paste("0.0537", "0.0894", sep = sep))
+    expect_identical(get_omega(nm1, "all", sep = sep)$Omega95CI[2, 1], NA_character_)
+  }
+  # A single OMEGA or SIGMA without <row> elements
+  step <- which(names(nm1$nonmem$problem) == "estimation")
+  scalar <- nm1
+  scalar$nonmem$problem[[step]][c("omega", "sigma")] <- list(list("0.5"), list("0.5"))
+  scalar$nonmem$problem[[step]][c("omegase", "omegac", "omegacse", "sigmase", "sigmac", "sigmacse")] <- rep(list(list("1.0E+10")), 6)
+  expect_identical(get_omega(scalar, "95ci")[1, 1], NA_character_)
+  expect_identical(get_sigma(scalar, "95ci")[1, 1], NA_character_)
+  expect_identical(get_omega(scalar, "all")$Omega95CI, NA_character_)
+  expect_identical(get_sigma(scalar, "all")$Sigma95CI, NA_character_)
+})
+
+test_that("get_probinfo() uses absolute eigenvalues and allows a missing covariance option", {
+  step <- which(names(nm1$nonmem$problem) == "estimation")
+  run <- nm1
+  run$nonmem$problem[[step]]$eigenvalues <- list("-2", "0.001", "10")
+  expect_equal(get_probinfo(run)$est_info$condition_number, 10000)
+  run$nonmem$problem[[step]]$eigenvalues <- list("-2", "0", "10")
+  expect_equal(get_probinfo(run)$est_info$condition_number, Inf)
+  attr(run$nonmem$problem$problem_options, "cov_omitted") <- NULL
+  expect_identical(get_probinfo(run)$prob_info$COV_STEP_OMITTED, NA)
+})
+
+test_that("get_shrinkage() works without residual shrinkage and checks its type", {
+  step <- which(names(nm1$nonmem$problem) == "estimation")
+  run <- nm1
+  run$nonmem$problem[[step]][c("epsshrink", "epsshrinksd", "epsshrinkvr")] <- NULL
+  expect_equal(get_shrinkage(run), get_shrinkage(nm1))
+  expect_length(get_shrinkage(run, "epsilon"), 0)
+  expect_error(get_shrinkage(nm1, type = "var"), "valid type")
+})
+
+test_that("rnm() labels a fixed THETA, and reads control streams with verbatim code", {
+  dir <- withr::local_tempdir()
+  src <- list.files("testData", pattern = "^runR001", full.names = TRUE)
+  file.copy(src, file.path(dir, sub("runR001", "run1", basename(src))))
+  file.copy(file.path(dir, "run1.res"), file.path(dir, "run1.lst"))
+  ext <- readLines(file.path(dir, "run1.ext"))
+  se <- grep("^\\s*-1000000001", ext)
+  ext[se] <- sub("^(\\s*-1000000001\\s+)\\S+", "\\11.00000E+10", ext[se])
+  writeLines(ext, file.path(dir, "run1.ext"))
+  # An unmatched quote starts each line of verbatim code
+  writeLines(c("$PK", "\" FIRST", "$THETA 1 FIX ; CL", "$THETA 2 ; V", "$THETA 3 ; KA"), file.path(dir, "run1.mod"))
+  tab <- suppressWarnings(rnm(1, pathNM = dir))$ThetaString
+  expect_equal(tab$Parameter, c("CL", "V", "KA"))
+  expect_equal(tab$SE, c("(Fixed)", "1.93", "0.00280"))
+  expect_equal(trimws(tab$CV), c("", "2.8%", "1.4%"))
+  expect_equal(tab$P[1], "")
+})

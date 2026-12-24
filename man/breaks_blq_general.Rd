@@ -4,7 +4,7 @@
 \alias{breaks_blq_general}
 \title{Generate breaks for measurements below the limit of quantification}
 \usage{
-breaks_blq_general(lloq, breakfun, trans = identity, multiplier = NULL, ...)
+breaks_blq_general(lloq, breakfun, trans = identity, ..., multiplier = NULL)
 }
 \arguments{
 \item{lloq}{The value of the lower limit of quantification as a numeric
@@ -16,12 +16,12 @@ were not present.}
 \item{trans}{A parameter translation function (typically either
 \code{identity} for linear scale or \code{log} for log scale).}
 
+\item{...}{passed as \code{breakfun(n=n, ...)}}
+
 \item{multiplier}{The \code{multiplier} of the transformation. When all values
 are at or below the \code{lloq}, the only break is \code{lloq*multiplier},
 where the transformation displays them, or \code{lloq} if \code{multiplier}
 is \code{NULL} (the default).}
-
-\item{...}{passed as \code{breakfun(n=n, ...)}}
 }
 \value{
 A function for calculating breaks with arguments \code{x} and

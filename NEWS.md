@@ -31,6 +31,28 @@
   * `calc_derived_*()` warns when `ka`, `dur`, `tinf` and `tlag` are combined in a way that describes no single dosing regimen. `Cmax` and the steady-state parameters were left out without explanation.
   * With vectors of parameters, every parameter returned has one value per parameter set, as documented, also without `dose`.
 
+* `rnm()` shows a fixed THETA as `(Fixed)`, without a confidence interval or P-value. It was given a standard error of 0 and `P < 0.00001`. The names of THETAs are also found when the control stream contains verbatim code.
+
+* `get_omega()`, `get_sigma()` and `get_est_table()` give `NA` as the confidence interval of a fixed parameter in every case. `get_sigma()` gave `"---"`, as did `get_omega()` with another `sep`.
+
+* `get_probinfo()` calculates the condition number from the absolute eigenvalues, which matters when one is negative, and no longer stops when the run does not say whether the covariance step was omitted.
+
+* `get_shrinkage()` no longer stops when a run has no residual error shrinkage, and gives a clear error for an invalid `type`.
+
+* `read_scm()` numbers the steps of the backward search from 1, rather than 2.
+
+* `read_nm_multi_table()` returns every table when several have the same heading, rather than only the last. It and `read_nmtables()` keep rows whose first value is `NaN` or `Inf`.
+
+* `cut_quantile()` applies a named `unit` only to the variables it names. A single named unit was applied to all variables, and with several the others were labelled `NA`.
+
+* `fmt_signif()` gives `"-"` for missing values also when `digits` is more than 10, and no longer for -1000000000.
+
+* `plot_dist()` uses the `he_point_*` arguments for every `he_slab_type`, not only `"pdf"`, and `na.rm` also for the jittered points.
+
+* `plot_cor_triangle()` works for a matrix with column names only, as documented; the plot was empty.
+
+* `polyserial()`, `het_cor()` and `sample_nhanes()` give clear errors for infinite values and empty selections.
+
 # pmxTools 1.8.0
 
 * `datamap()` gains an `input_unit` argument (`"h"` or `"d"`) giving the unit of the time column. Times were previously assumed to be in hours, so times recorded in days were wrongly divided by 24 on the default day axis. The default, `"h"`, keeps the existing behavior.

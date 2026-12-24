@@ -258,3 +258,21 @@ test_that("missing codes listed for one variable do not apply to others", {
   expect_equal(result$BH2C[1], "H2")
   expect_equal(result$CH2C[1], NA_character_)
 })
+
+test_that("named units and missing codes apply only to the variables they name", {
+  dat <- data.frame(A = c(-99, 1:8), B = c(-99, 1:8))
+  labels <- function(...) {
+    out <- cut_quantile(dat, c("A", "B"), n_groups = 2, ...)
+    list(A = levels(out$AH2CC)[2], B = levels(out$BH2CC)[2])
+  }
+  plain <- labels()
+  for (unit in list(c(A = "kg"), c(A = "kg", C = "m"), list(A = "kg"))) {
+    expect_equal(labels(unit = unit), list(A = paste(plain$A, "kg"), B = plain$B))
+  }
+  expect_equal(labels(unit = "kg"), lapply(plain, paste, "kg"))
+
+  # NULL for a variable means it has no missing codes, not the default ones
+  out <- cut_quantile(dat, c("A", "B"), n_groups = 2, missing_codes = list(A = NULL))
+  expect_equal(is.na(out$AH2CC[1]), FALSE)
+  expect_equal(is.na(out$BH2CC[1]), TRUE)
+})

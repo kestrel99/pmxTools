@@ -73,7 +73,7 @@ The output list is composed of the following objects:
 }
 \examples{
 \dontrun{
-nmOutput <- rnm(315)
+nmOutput <- rnm(315, pathNM = "path/to/run")
 }
 
 }

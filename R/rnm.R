@@ -39,7 +39,7 @@
 #' 
 #' @examples
 #' \dontrun{
-#' nmOutput <- rnm(315)
+#' nmOutput <- rnm(315, pathNM = "path/to/run")
 #' }
 #'
 #' @export
@@ -233,9 +233,8 @@ rnm <-
     } else {
       ## Extract theta estimates
       sethetas       <- seEstLine[grep("THETA", names(rawres))]
-      for (it in 1:length(sethetas))
-        if (sethetas[it] == 1.00000E+10)
-          sethetas[it] <- 0
+      # NONMEM reports the SE of a fixed THETA as 1E+10
+      sethetas[sethetas == 1.00000E+10] <- NA
         
         ## Extract omega estimates
         omindx <- grep("OMEGA", names(rawres))
@@ -472,8 +471,9 @@ rnm <-
       file = file.path(pathNM, paste(name, extmod, sep = "")),
       sep = "\n",
       what = character(),
-      quiet = T
-    ), quote = "")
+      quiet = T,
+      quote = ""
+    ))
   names(NM)[1] <- "V1"
   NM$Parameter <-
     substr(NM$V1, ifelse(regexpr(";", NM$V1) == -1, 1000, regexpr(";", NM$V1) +

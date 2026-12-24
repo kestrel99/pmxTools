@@ -28,7 +28,7 @@
 
 plot_nmprogress <- function(fileName, fileExt = ".lst", metric="perc",
                        lineCol = "#902C10", idlineCol="black") {
-  if (!(metric %in% c("est", "perc"))) {
+  if (length(metric) != 1 || !(metric %in% c("est", "perc"))) {
     stop("Please select a valid metric (est, perc).")
   }
   fileName <- paste(fileName, fileExt, sep = "")
