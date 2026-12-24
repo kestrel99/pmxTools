@@ -22,7 +22,7 @@ library(patchwork)
 
 `pmxTools` includes functions for constructing pharmacokinetic (PK) concentration-time curves for a range of common compartmental systems using PK parameters and microconstants. The underlying solutions are based on Julie Bertrand and France Mentré's [Mathematical Expressions of the Pharmacokinetic and Pharmacodynamic Models implemented in the Monolix software](https://web.archive.org/web/20231002021707/https://www.facm.ucl.ac.be/cooperation/Vietnam/WBI-Vietnam-October-2011/Modelling/Monolix32_PKPD_library.pdf), published in 2008. 
 
-The options available are by necessity confined to one-, two- and three-compartmental linear models with intravenous bolus, infusion or oral dosing (the latter with zero- or first-order absorption). If more complex systems are needed, you are probably better off using an ODE-based simulation package such as [`rxode2`](https://nlmixr2.github.io/rxode2/) or [`mrgSolve`](https://mrgsolve.org/). 
+The options available are by necessity confined to one-, two- and three-compartmental linear models with intravenous bolus, infusion or oral dosing (the latter with zero- or first-order absorption). If more complex systems are needed, you are probably better off using an ODE-based simulation package such as [`rxode2`](https://nlmixr2.github.io/rxode2/) or [`mrgsolve`](https://mrgsolve.org/). 
 
 ## Specifying model parameters
 
@@ -37,7 +37,7 @@ Parameter | Description                                        | Used for
 `V`, `V1`     | Central volume of distribution                     | All 
 `V2`        | First peripheral volume of distribution            | Two- and three-compartment models
 `V3`        | Second peripheral volume of distribution           | Three-compartment models
-`Q`, `Q1`, `Q2` | Intercompartmental clearance (between V1 and V2)   | Two- and three-compartment models
+`Q`, `Q2` | Intercompartmental clearance (between V1 and V2)   | Two- and three-compartment models
 `Q3`        | Intercompartmental clearance (between V1 and V3)   | Three-compartment models
 `tlag`      | Lag time                                           | Models with lag time
 `tinf`      | Duration of infusion                               | Models with infusion
@@ -328,12 +328,12 @@ Available functions include:
 
 Model                         | Variant                                    | Call              
 ------------------------------|--------------------------------------------|----------------------------------------
-3-compartment   | Single-dose, bolus                                     | `calc_ss_3cmt_linear_bolus(tad, tau, dose, CL, V1, V2, V3, Q2, Q3)`
-&nbsp;          | Single-dose, infusion                                  | `calc_ss_3cmt_linear_infusion(tad, tau, dose, CL, V1, V2, V3, Q2, Q3, tinf)` 
-&nbsp;          | Single-dose, zero-order oral absorption                | `calc_ss_3cmt_linear_oral_0(tad, tau, dose, CL, V1, V2, V3, Q2, Q3, dur)`
-&nbsp;          | Single-dose, zero-order oral absorption with lag time  | `calc_ss_3cmt_linear_oral_0_lag(tad, tau, dose, CL, V1, V2, V3, Q2, Q3, dur, tlag)`
-&nbsp;          | Single-dose, first-order oral absorption               | `calc_ss_3cmt_linear_oral_1(tad, tau, dose, CL, V1, V2, V3, Q2, Q3, ka)` 
-&nbsp;          | Single-dose, first-order oral absorption with lag time | `calc_ss_3cmt_linear_oral_1_lag(tad, tau, dose, CL, V1, V2, V3, Q2, Q3, ka, tlag)`
+3-compartment   | Steady state, bolus                                     | `calc_ss_3cmt_linear_bolus(tad, tau, dose, CL, V1, V2, V3, Q2, Q3)`
+&nbsp;          | Steady state, infusion                                  | `calc_ss_3cmt_linear_infusion(tad, tau, dose, CL, V1, V2, V3, Q2, Q3, tinf)` 
+&nbsp;          | Steady state, zero-order oral absorption                | `calc_ss_3cmt_linear_oral_0(tad, tau, dose, CL, V1, V2, V3, Q2, Q3, dur)`
+&nbsp;          | Steady state, zero-order oral absorption with lag time  | `calc_ss_3cmt_linear_oral_0_lag(tad, tau, dose, CL, V1, V2, V3, Q2, Q3, dur, tlag)`
+&nbsp;          | Steady state, first-order oral absorption               | `calc_ss_3cmt_linear_oral_1(tad, tau, dose, CL, V1, V2, V3, Q2, Q3, ka)` 
+&nbsp;          | Steady state, first-order oral absorption with lag time | `calc_ss_3cmt_linear_oral_1_lag(tad, tau, dose, CL, V1, V2, V3, Q2, Q3, ka, tlag)`
 
 For example -
 
@@ -389,11 +389,3 @@ ggplot(dfcurve1, aes(t, cp)) +
   geom_line()
 
 ```
-
-
-
-
-
-
-
-                

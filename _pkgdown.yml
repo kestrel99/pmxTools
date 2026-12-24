@@ -1,3 +1,71 @@
 url: https://kestrel99.github.io/pmxTools/
 template:
   bootstrap: 5
+
+articles:
+- title: Articles
+  navbar: ~
+  contents:
+  - pk-curves
+  - nhanes
+
+reference:
+- title: Pharmacokinetic models
+  desc: Closed-form solutions for linear compartmental models
+  contents:
+  - pk_curve
+  - calc_derived
+  - starts_with("calc_sd_")
+  - starts_with("calc_ss_")
+- title: NONMEM output
+- subtitle: Read NONMEM files
+  contents:
+  - read_nm
+  - read_nm_all
+  - read_nmext
+  - read_nmcov
+  - read_nmtables
+  - read_nm_multi_table
+  - read_nm_std_ext
+  - rnm
+- subtitle: Extract and tabulate results
+  contents:
+  - starts_with("get_", internal = FALSE)
+  - -get_auc
+  - plot_nmprogress
+- subtitle: Simulate from estimates
+  contents:
+  - sample_omega
+  - sample_sigma
+  - sample_uncert
+- title: PsN stepwise covariate modeling
+  contents:
+  - read_scm
+  - plot_scm
+- title: Data below the limit of quantification
+  desc: Scales for ggplot2
+  contents:
+  - has_concept("BLQ Transformation")
+- title: Data exploration and tables
+  contents:
+  - dgr_table
+  - cut_quantile
+  - datamap
+  - plot_dist
+  - get_auc
+  - table_rtf
+- title: Pediatric body size
+  contents:
+  - contains("nhanes")
+- title: Statistics
+  contents:
+  - gm
+  - gcv
+  - gcv_convert
+  - pcv
+  - het_cor
+  - polychoric
+  - polyserial
+  - plot_cor_triangle
+  - count_na
+  - fmt_signif
