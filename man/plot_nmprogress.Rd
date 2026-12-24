@@ -13,7 +13,8 @@ plot_nmprogress(
 )
 }
 \arguments{
-\item{fileName}{A NONMEM output file prefix, without extension (e.g. 'run315').}
+\item{fileName}{A NONMEM output file prefix, without extension (e.g. 'run315').
+The estimates are read from the '.ext' file beside it.}
 
 \item{fileExt}{The file extension for NONMEM output, set to '.lst' by default.}
 
@@ -23,7 +24,7 @@ Default is 'perc'.}
 
 \item{lineCol}{Line color. Default is '#902C10'.}
 
-\item{idlineCol}{Identity line color (only used if 'perc' metric is selected). Default is black.}
+\item{idlineCol}{Color of the line at zero change (only drawn if the 'perc' metric is selected). Default is black.}
 }
 \value{
 A set of plots.

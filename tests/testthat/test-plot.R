@@ -40,3 +40,21 @@ test_that("plot_dist() shows one distribution per group when the groups are numb
   expect_equal(boxes$middle, c(0.55, 1.55, 2.55))
   expect_equal(built$layout$panel_params[[1]]$x$get_labels(), c("10", "20", "100"))
 })
+
+test_that("plot_nmprogress() marks zero change, for percentages only", {
+  hline <- function(...) {
+    p <- plot_nmprogress(fileName = "testData/runR001", fileExt = ".res", ...)
+    Filter(function(l) inherits(l$geom, "GeomHline"), p$layers)
+  }
+  expect_equal(hline(idlineCol = "blue")[[1]]$aes_params$colour, "blue")
+  expect_length(hline(metric = "est"), 0)
+})
+
+test_that("plot_nmprogress() stops for input it cannot plot", {
+  expect_error(plot_nmprogress("testData/runR001", metric = "percent"), "valid metric")
+  dir <- withr::local_tempdir()
+  expect_error(plot_nmprogress(file.path(dir, "run1")), "Could not find the raw results file")
+  ext <- readLines("testData/runR001.ext")
+  writeLines(c(ext, sub("TABLE NO.     1", "TABLE NO.     2", ext, fixed = TRUE)), file.path(dir, "run1.ext"))
+  expect_error(plot_nmprogress(file.path(dir, "run1")), "More than one estimation step")
+})
