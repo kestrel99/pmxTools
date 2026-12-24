@@ -690,3 +690,25 @@ test_that("calc_derived_*() warns when the inputs describe no single dosing regi
     expect_no_warning(run(dur = 1, tlag = 2))
   }
 })
+
+test_that("steady state with a lag that is a multiple of tau starts at the dose", {
+  # 3.6 - 3 * 1.2 is not zero in floating point
+  lagged <- list(tau = 1.2, dose = 100, CL = 1, V = 10, tlag = 3.6)
+  expect_equal(do.call(calc_ss_1cmt_linear_oral_1_lag, c(lagged, tad = 0, ka = 1)),
+               calc_ss_1cmt_linear_oral_1(tad = 0, tau = 1.2, dose = 100, CL = 1, V = 10, ka = 1))
+  expect_equal(do.call(calc_ss_1cmt_linear_oral_0_lag, c(lagged, tad = 0, dur = 0.5)),
+               calc_ss_1cmt_linear_oral_0(tad = 0, tau = 1.2, dose = 100, CL = 1, V = 10, dur = 0.5))
+  for (tau in c(0.1, 0.7, 1.2, 11.9)) for (n in 1:20) {
+    expect_no_error(calc_ss_1cmt_linear_oral_1_lag(tad = 0, tau = tau, dose = 1, CL = 1, V = 10, ka = 1, tlag = n * tau))
+  }
+})
+
+test_that("concentrations are precise when elimination is negligible", {
+  # With almost no elimination, an infusion gives dose / V, and steady state dose / (CL * tau)
+  expect_equal(calc_sd_1cmt_linear_infusion(t = 1, dose = 100, tinf = 1, CL = 1e-15, V = 10), 10)
+  expect_equal(calc_sd_1cmt_linear_oral_0(t = 1, dose = 100, dur = 1, CL = 1e-15, V = 10), 10)
+  expect_equal(calc_sd_1cmt_linear_oral_0_lag(t = 2, dose = 100, dur = 1, tlag = 1, CL = 1e-15, V = 10), 10)
+  expect_equal(calc_ss_1cmt_linear_bolus(tad = 1, tau = 1, dose = 100, CL = 1e-15, V = 10), 1e17)
+  expect_equal(calc_ss_1cmt_linear_infusion(tad = 1, tau = 1, dose = 100, tinf = 1, CL = 1e-15, V = 10), 1e17)
+  expect_equal(calc_ss_1cmt_linear_oral_1(tad = 1, tau = 1, dose = 100, ka = 2, CL = 1e-15, V = 10), 1e17)
+})

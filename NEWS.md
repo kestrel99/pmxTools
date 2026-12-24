@@ -25,6 +25,8 @@
 
 * Fixes to the calculated concentrations and derived pharmacokinetic parameters, which are now tested against an independent numerical solution of the compartment equations:
   * The steady-state infusion and zero-order absorption functions (`calc_ss_*_infusion()`, `calc_ss_*_oral_0()` and `calc_ss_*_oral_0_lag()`) no longer return `NaN` when a disposition phase is very fast compared with the input.
+  * The steady-state functions with a lag time no longer stop with an error about `tad` when `tlag` is a multiple of `tau` that is subject to rounding, such as `tlag = 3.6` with `tau = 1.2`.
+  * Concentrations are precise when a rate constant is close to zero.
   * `calc_derived_3cpt()`, and the 3-compartment functions that use it, no longer return `NaN` when both peripheral compartments exchange at the same, slow rate, and keep their precision when rate constants are nearly equal or very different. `calc_derived_2cpt()` likewise keeps the precision of `beta` when it is very small.
   * `Cmax`, `Tmax` and `Cmaxss` are located precisely, rather than at the nearest multiple of `step`, which understated `Cmax` when absorption was fast compared with `step`.
   * The flip-flop kinetics warning for 2- and 3-compartment models is given when `ka` is lower than the terminal rate constant (`beta` or `gamma`). It was given when `ka` was lower than `k10`, which does not affect the terminal half-life.
