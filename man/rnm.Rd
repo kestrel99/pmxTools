@@ -65,7 +65,7 @@ The output list is composed of the following objects:
 \item \emph{CovMatrix}: A data frame containing the complete variance-covariance matrix.
 \item \emph{OFV}: The objective function value.
 \item \emph{ThetaString}: A data frame containing all relevant fixed-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate, standard error, coefficient of variation, combined estimate and asymptotic confidence interval, and P-value.
-\item \emph{EtaString}: A data frame containing all relevant interindivudal random-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate (variance), standard error, coefficient of variation, percentage value (calculated as \code{100*sqrt(OMEGA)}), and shrinkage.
+\item \emph{EtaString}: A data frame containing all relevant interindividual random-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate (variance), standard error, coefficient of variation, percentage value (calculated as \code{100*sqrt(OMEGA)}), and shrinkage.
 \item \emph{EpsString}: A data frame containing all relevant residual random-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate (variance), standard error, coefficient of variation, percentage value (calculated as \code{100*sqrt(SIGMA)}), and shrinkage.
 \item \emph{RunTime}: Run time.
 \item \emph{ConditionN}: Condition number.
@@ -73,7 +73,7 @@ The output list is composed of the following objects:
 }
 \examples{
 \dontrun{
-nmOutput <- rnm("run315.lst")
+nmOutput <- rnm(315)
 }
 
 }

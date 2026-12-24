@@ -13,7 +13,8 @@ vector of values to compute the gcv from)}
 \item{gsd}{The geometric standard deviation}
 }
 \value{
-Geometric coefficient of variation
+Geometric coefficient of variation, in percent. (\code{\link{gcv}} returns a
+fraction.)
 }
 \description{
 The equation used is: \code{100*sqrt(exp(gvar)-1)}

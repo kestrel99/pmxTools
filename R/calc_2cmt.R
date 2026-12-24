@@ -10,7 +10,7 @@
 #'
 #' @inheritParams calc_sd_1cmt
 #' @param ... Passed to `calc_derived_2cpt()`
-#' @return Concentration of drug at requested time (\code{t}) after a single dose, given provided set of parameters and variables.
+#' @return Concentration at each requested time (\code{t}) after a single dose.
 #'
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
 #' @author Bill Denney, \email{wdenney@@humanpredictions.com}
@@ -151,7 +151,7 @@ calc_sd_2cmt_linear_oral_0 <- function(t, dose, dur, ...) {
 #'
 #' @inheritParams calc_ss_1cmt
 #' @param ... Passed to `calc_derived_2cpt()`
-#' @return Concentration of drug at requested time (\code{t}) at steady-state, given provided set of parameters and variables.
+#' @return Concentration at each requested time after dose (\code{tad}) at steady state.
 #'
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
 #' @references Bertrand J & Mentre F (2008). Mathematical Expressions of the Pharmacokinetic and Pharmacodynamic Models

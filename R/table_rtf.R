@@ -1,4 +1,4 @@
-#' Read NONMEM output into a list.
+#' Write a data frame as an RTF table.
 #'
 #' \code{table_rtf} generates an RTF table from a data frame.
 #'

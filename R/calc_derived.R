@@ -148,12 +148,13 @@ select_derived <- function(out, type) {
 #'   \item \code{k21}: First-order rate of transfer from first peripheral to central compartment, \eqn{k_{21}} (inverse time units, e.g. 1/h); 2- and 3-compartment
 #'   \item \code{k13}: First-order rate of transfer from central to second peripheral compartment, \eqn{k_{13}} (inverse time units, e.g. 1/h); 3-compartment
 #'   \item \code{k31}: First-order rate of transfer from second peripheral to central compartment,\eqn{k_{31}} (inverse time units, e.g. 1/h); 3-compartment
-#'   \item \code{thalf_alpha}: \eqn{t_{1/2,\alpha}} (time units, e.g. h); 1-, 2-, and 3-compartment
+#'   \item \code{thalf}: Elimination half-life, \eqn{t_{1/2}} (time units, e.g. h); 1-compartment
+#'   \item \code{thalf_alpha}: \eqn{t_{1/2,\alpha}} (time units, e.g. h); 2- and 3-compartment
 #'   \item \code{thalf_beta}: \eqn{t_{1/2,\beta}} (time units, e.g. h); 2- and 3-compartment
 #'   \item \code{thalf_gamma}: \eqn{t_{1/2,\gamma}} (time units, e.g. h); 3-compartment
 #'   \item \code{alpha}: \eqn{\alpha}; 1-, 2-, and 3-compartment
 #'   \item \code{beta}: \eqn{\beta}; 2- and 3-compartment
-#'   \item \code{gamma}: \eqn{\beta}; 3-compartment
+#'   \item \code{gamma}: \eqn{\gamma}; 3-compartment
 #'   \item \code{trueA}: true A; 1-, 2-, and 3-compartment
 #'   \item \code{trueB}: true B; 2- and 3-compartment
 #'   \item \code{trueC}: true C; 3-compartment

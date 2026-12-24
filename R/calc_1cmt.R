@@ -13,7 +13,7 @@
 #' @param dur Duration of zero-order absorption (h)
 #' @param tinf Duration of infusion (h)
 #' @param ... Passed to `calc_derived_1cpt()`
-#' @return Concentration of drug at requested time (\code{t}) after a single dose, given provided set of parameters and variables.
+#' @return Concentration at each requested time (\code{t}) after a single dose.
 #'
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
 #' @author Bill Denney, \email{wdenney@@humanpredictions.com}
@@ -129,7 +129,7 @@ calc_sd_1cmt_linear_oral_0_lag <- function(t, dose, dur, ...) {
 #' @param dur Duration of zero-order absorption (h)
 #' @param tinf Duration of infusion (h)
 #' @param ... Passed to `calc_derived_1cpt()`
-#' @return Concentration of drug at requested time (\code{t}) after a single dose, given provided set of parameters and variables.
+#' @return Concentration at each requested time after dose (\code{tad}) at steady state.
 #'
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
 #' @author Bill Denney, \email{wdenney@@humanpredictions.com}
@@ -144,7 +144,7 @@ calc_ss_1cmt <- function(tad, tau, dose, dur=NULL, tinf=NULL, ...) {
 #' @describeIn calc_ss_1cmt
 #' Calculate C(t) for a 1-compartment linear model with IV bolus dosing at steady state
 #' @examples
-#' Ct <- calc_ss_1cmt_linear_bolus(t=0:24, CL=6, V=25, dose=600, tau=24)
+#' Ct <- calc_ss_1cmt_linear_bolus(tad=0:24, CL=6, V=25, dose=600, tau=24)
 #' @export
 calc_ss_1cmt_linear_bolus <- function(tad, tau, dose, ...) {
   check_conc_inputs(tad = tad, tau = tau, dose = dose)

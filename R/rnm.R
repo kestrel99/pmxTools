@@ -27,7 +27,7 @@
 #' * _CovMatrix_: A data frame containing the complete variance-covariance matrix.
 #' * _OFV_: The objective function value.
 #' * _ThetaString_: A data frame containing all relevant fixed-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate, standard error, coefficient of variation, combined estimate and asymptotic confidence interval, and P-value.
-#' * _EtaString_: A data frame containing all relevant interindivudal random-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate (variance), standard error, coefficient of variation, percentage value (calculated as `100*sqrt(OMEGA)`), and shrinkage.
+#' * _EtaString_: A data frame containing all relevant interindividual random-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate (variance), standard error, coefficient of variation, percentage value (calculated as `100*sqrt(OMEGA)`), and shrinkage.
 #' * _EpsString_: A data frame containing all relevant residual random-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate (variance), standard error, coefficient of variation, percentage value (calculated as `100*sqrt(SIGMA)`), and shrinkage.
 #' * _RunTime_: Run time.
 #' * _ConditionN_: Condition number.
@@ -39,7 +39,7 @@
 #' 
 #' @examples
 #' \dontrun{
-#' nmOutput <- rnm("run315.lst")
+#' nmOutput <- rnm(315)
 #' }
 #'
 #' @export

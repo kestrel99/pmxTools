@@ -24,9 +24,9 @@ Based on the \code{AUC} function originally written by Leonid Gibiansky in packa
 Calculate the area under the curve (AUC) for each subject over the time interval for dependent variables (\code{dv}) using the trapezoidal rule.
 }
 \examples{
-\dontrun{
- AUCs <- get_auc(myAUCdata)
-}
+dat <- data.frame(ID = rep(1:2, each = 4), TIME = rep(c(0, 1, 2, 4), 2),
+                  DV = c(0, 10, 6, 2, 0, 8, 5, 1))
+get_auc(dat)
 
 }
 \references{

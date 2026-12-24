@@ -2,7 +2,7 @@
 % Please edit documentation in R/table_rtf.R
 \name{table_rtf}
 \alias{table_rtf}
-\title{Read NONMEM output into a list.}
+\title{Write a data frame as an RTF table.}
 \usage{
 table_rtf(
   df,

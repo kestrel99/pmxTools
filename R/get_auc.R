@@ -13,9 +13,9 @@
 #' @references \url{https://code.google.com/archive/p/mifuns/}
 #'
 #' @examples
-#' \dontrun{
-#'  AUCs <- get_auc(myAUCdata)
-#' }
+#' dat <- data.frame(ID = rep(1:2, each = 4), TIME = rep(c(0, 1, 2, 4), 2),
+#'                   DV = c(0, 10, 6, 2, 0, 8, 5, 1))
+#' get_auc(dat)
 #'
 #' @importFrom magrittr `%>%`
 #' @importFrom dplyr group_by_at

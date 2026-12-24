@@ -10,7 +10,7 @@
 #'
 #' @inheritParams calc_sd_1cmt
 #' @param ... Passed to `calc_derived_3cpt()`
-#' @return Concentration of drug at requested time (\code{t}) after a single dose, given provided set of parameters and variables.
+#' @return Concentration at each requested time (\code{t}) after a single dose.
 #'
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
 #' @author Bill Denney, \email{wdenney@@humanpredictions.com}
@@ -193,7 +193,7 @@ calc_sd_3cmt_linear_oral_1 <- function(t, dose, ...) {
 #'
 #' @inheritParams calc_ss_1cmt
 #' @param ... Passed to `calc_derived_3cpt()`
-#' @return Concentration of drug at requested time (\code{t}) at steady-state, given provided set of parameters and variables.
+#' @return Concentration at each requested time after dose (\code{tad}) at steady state.
 #'
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
 #' @references Bertrand J & Mentre F (2008). Mathematical Expressions of the Pharmacokinetic and Pharmacodynamic Models
@@ -207,7 +207,7 @@ calc_ss_3cmt <- function(tad, tau, dose, dur=NULL, tinf=NULL, ...) {
 #' @describeIn calc_ss_3cmt
 #' Calculate C(t) for a 3-compartment linear model at steady state with IV bolus dosing
 #' @examples
-#' Ct <- calc_ss_3cmt_linear_bolus(t = 11.75, CL = 3.5, V1 = 20, V2 = 500,
+#' Ct <- calc_ss_3cmt_linear_bolus(tad = 11.75, CL = 3.5, V1 = 20, V2 = 500,
 #'     V3 = 200, Q2 = 0.5, Q3 = 0.05, dose = 100, tau=24)
 #' @export
 calc_ss_3cmt_linear_bolus <- function(tad, tau, dose, ...) {
@@ -229,7 +229,7 @@ calc_ss_3cmt_linear_bolus <- function(tad, tau, dose, ...) {
 #' @describeIn calc_ss_3cmt
 #' Calculate C(t) for a 3-compartment linear model at steady-state with first-order oral dosing with a lag time
 #' @examples
-#' Ctrough <- calc_ss_3cmt_linear_oral_1_lag(t = 11.75, CL = 3.5, V1 = 20, V2 = 500,
+#' Ctrough <- calc_ss_3cmt_linear_oral_1_lag(tad = 11.75, CL = 3.5, V1 = 20, V2 = 500,
 #'     V3 = 200, Q2 = 0.5, Q3 = 0.05, ka = 1, dose = 100, tau=24, tlag = 1.5)
 #' @export
 calc_ss_3cmt_linear_oral_1_lag <- function(tad, tau, dose, ...) {

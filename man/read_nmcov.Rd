@@ -7,10 +7,7 @@
 read_nmcov(fileName, quiet = FALSE, directory = NULL, ...)
 }
 \arguments{
-\item{fileName}{Root filename for the NONMEM run (e.g. "run315").
-
-This function reads the ".cov" NONMEM output table, and will return an error if this
-is missing.}
+\item{fileName}{Root filename for the NONMEM run (e.g. "run315").}
 
 \item{quiet}{Flag for displaying intermediate output.}
 
@@ -20,10 +17,15 @@ current directory.}
 \item{...}{Passed to each of the read functions (ignored in the functions).}
 }
 \value{
-A symmetrical variance-covariance matrix covering all model parameters.
+A symmetrical variance-covariance matrix covering all model
+parameters, a list of them if the file holds more than one table, or
+\code{NULL}, with a warning, if the file is missing.
 }
 \description{
 Read in the NONMEM variance-covariance matrix.
+}
+\details{
+This function reads the ".cov" NONMEM output table.
 }
 \examples{
 \dontrun{

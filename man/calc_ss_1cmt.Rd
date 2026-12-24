@@ -38,7 +38,7 @@ calc_ss_1cmt_linear_oral_1(tad, tau, dose, ...)
 \item{...}{Passed to \code{calc_derived_1cpt()}}
 }
 \value{
-Concentration of drug at requested time (\code{t}) after a single dose, given provided set of parameters and variables.
+Concentration at each requested time after dose (\code{tad}) at steady state.
 }
 \description{
 The dosing regimen is chosen from the parameters supplied: \code{tinf} gives an
@@ -63,7 +63,7 @@ regimen-specific function listed below is then called.
 
 }}
 \examples{
-Ct <- calc_ss_1cmt_linear_bolus(t=0:24, CL=6, V=25, dose=600, tau=24)
+Ct <- calc_ss_1cmt_linear_bolus(tad=0:24, CL=6, V=25, dose=600, tau=24)
 Ct <- calc_ss_1cmt_linear_infusion(tad=0:36, CL=2, V=25, dose=600, tinf=1, tau=24)
 Ct <- calc_ss_1cmt_linear_oral_0(tad=0:36, CL=2, V=25, dose=600, dur=1, tau=24)
 Ct <- calc_ss_1cmt_linear_oral_0_lag(tad=0:36, CL=2, V=25, dose=600, dur=1, tau=24, tlag=1.5)

@@ -16,9 +16,7 @@ An integer containing the number of NA values in the input vector.
 Count the number of NA values in a vector.
 }
 \examples{
-\dontrun{
- count_na(c(0,5,7,NA,3,3,NA))
-}
+count_na(c(0,5,7,NA,3,3,NA))
 
 }
 \author{
