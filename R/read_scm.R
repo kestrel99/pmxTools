@@ -72,7 +72,7 @@ read_scm <- function(dir, startPhase="forward") {
     # forward or backward?
     if(length(h <- grep("Forward search done", scmlog[n]))) {
       phase <- "backward"
-      step  <- 1
+      step  <- 0
     }
     
     # PsN flags a relation that meets the criterion with YES!, or with XV-ok when

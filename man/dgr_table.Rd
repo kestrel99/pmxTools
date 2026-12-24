@@ -33,7 +33,7 @@ warning, if \code{fields} is named.}
 
 \item{by}{The field to use for grouping (a string). If not \code{NULL} (the default), the summary table will contain columns for each unique value of this field, as well as a column summarizing across all fields.}
 
-\item{idvar}{The field in the dataset identifying each unique individual (defaults to "ID").}
+\item{idvar}{Not used; kept so that existing calls work. \code{dat} must already have one row per individual.}
 
 \item{navars}{A vector containing values that are to be interpreted as missing (defaults to "-99" and "-999"). \code{NA} values are always considered to be missing.}
 

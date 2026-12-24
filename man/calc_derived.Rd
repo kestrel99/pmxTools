@@ -84,16 +84,19 @@ are synonyms; use only one.}
 
 \item{dose}{Dose (amount units, e.g. mg)}
 
-\item{tau}{Duration of interdose interval (time units, e.g. h; defaults to 24)}
+\item{tau}{Duration of interdose interval (time units, e.g. h). Steady-state parameters are returned only if it is given.}
 
-\item{step}{Time increment of the grid searched for \code{Cmax}, \code{Tmax} and \code{Cmaxss} (time units, e.g. h; defaults to 0.1). The end of an infusion and the start and end of absorption are always included. \code{AUCtau} is calculated as \code{dose/CL}, which is exact at steady state for these linear models, so it does not depend on \code{step}.}
+\item{step}{Time increment of the grid on which the peaks giving \code{Cmax}, \code{Tmax} and
+\code{Cmaxss} are first looked for (time units, e.g. h; defaults to 0.1). Each peak is then
+located precisely between grid points. \code{AUCtau} is calculated as \code{dose/CL}, which
+is exact at steady state for these linear models. Neither depends on \code{step}.}
 
 \item{type}{Parameters to return. Default is \code{"all"}.  If not
 \code{"all"}, this may be one name from the return value list, giving
 that value alone, or a vector of names, giving a list of those values.}
 
-\item{sigdig}{Number of significant digits to be returned. Default is
-\code{5}.}
+\item{sigdig}{Number of significant digits of the rate constants, half-lives, \code{Vss} and
+coefficients returned. Default is \code{5}. NCA parameters are not rounded.}
 
 \item{V2}{First peripheral volume of distribution (volume units, e.g. L)}
 
@@ -118,12 +121,13 @@ be provided as well, based on simulation of single-dose and (if \code{tau} is sp
 \item \code{k21}: First-order rate of transfer from first peripheral to central compartment, \eqn{k_{21}} (inverse time units, e.g. 1/h); 2- and 3-compartment
 \item \code{k13}: First-order rate of transfer from central to second peripheral compartment, \eqn{k_{13}} (inverse time units, e.g. 1/h); 3-compartment
 \item \code{k31}: First-order rate of transfer from second peripheral to central compartment,\eqn{k_{31}} (inverse time units, e.g. 1/h); 3-compartment
-\item \code{thalf_alpha}: \eqn{t_{1/2,\alpha}} (time units, e.g. h); 1-, 2-, and 3-compartment
+\item \code{thalf}: Elimination half-life, \eqn{t_{1/2}} (time units, e.g. h); 1-compartment
+\item \code{thalf_alpha}: \eqn{t_{1/2,\alpha}} (time units, e.g. h); 2- and 3-compartment
 \item \code{thalf_beta}: \eqn{t_{1/2,\beta}} (time units, e.g. h); 2- and 3-compartment
 \item \code{thalf_gamma}: \eqn{t_{1/2,\gamma}} (time units, e.g. h); 3-compartment
 \item \code{alpha}: \eqn{\alpha}; 1-, 2-, and 3-compartment
 \item \code{beta}: \eqn{\beta}; 2- and 3-compartment
-\item \code{gamma}: \eqn{\beta}; 3-compartment
+\item \code{gamma}: \eqn{\gamma}; 3-compartment
 \item \code{trueA}: true A; 1-, 2-, and 3-compartment
 \item \code{trueB}: true B; 2- and 3-compartment
 \item \code{trueC}: true C; 3-compartment
@@ -139,7 +143,7 @@ be provided as well, based on simulation of single-dose and (if \code{tau} is sp
 \item \code{AUCtau_dose_normalized}: Dose-normalized area under the concentration-time curve over the dosing interval at steady state
 \item \code{Cmax_dose_normalized}: Dose-normalized maximum concentration after a single dose
 \item \code{Cmaxss_dose_normalized}: Dose-normalized maximum concentration over the dosing interval at steady state
-\item \code{step}: Time increment of the grid searched for \code{Cmax}, \code{Tmax} and \code{Cmaxss}.
+\item \code{step}: Time increment of the grid searched for the peaks, as given.
 }
 
 The input parameters with standardized names (\code{dose}, \code{V1}, \code{V2},
@@ -149,7 +153,8 @@ returned in the list.  All PK parameter inputs (including \code{dose} and \code{
 may be scalars or vectors; vectors must all have the same length, and
 scalars are recycled to it.  Each element of every returned parameter then
 corresponds to one parameter set, with NCA parameters calculated separately
-for each set.  \code{step}, \code{type} and \code{sigdig} must be single values.
+for each set.  \code{step}, \code{type} and \code{sigdig} must be single values, and \code{step} is
+returned as one.
 
 Clearances, volumes, \code{ka}, \code{dur}, \code{tinf}, \code{tau} and \code{step} must be positive;
 \code{tlag} and \code{dose} must be non-negative.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/table_rtf.R
 \name{table_rtf}
 \alias{table_rtf}
-\title{Read NONMEM output into a list.}
+\title{Write a data frame as an RTF table.}
 \usage{
 table_rtf(
   df,
@@ -14,7 +14,8 @@ table_rtf(
 )
 }
 \arguments{
-\item{df}{A data frame.}
+\item{df}{A data frame. Text is written as it is, so RTF markup in it takes effect, except
+that a line break becomes a line break within the cell.}
 
 \item{outFile}{A filename for writing the table to. If \code{NULL}, writes to console.}
 

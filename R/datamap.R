@@ -16,14 +16,15 @@
 #'   }
 #'   Examples of common event types:
 #'   \describe{
-#'     \item{dose}{Dose events (TYPE = 0)}
-#'     \item{pk}{PK observations (TYPE = 1)}
+#'     \item{dose}{Dose events (TYPE = 1)}
+#'     \item{pk}{PK observations (TYPE = 0)}
 #'     \item{pd}{PD observations (TYPE = 2)}
 #'   }
 #'   If NULL, uses default NONMEM EVID events with doses (1) and observations (0).
 #' @param group Column name for group identifier (optional, used for faceting).
 #' @param ysize Font size for y-axis text (defaults to 6).
-#' @param max_time Maximum time to display on y-axis (defaults to 500).
+#' @param max_time Time, in days, up to which the time axis has breaks (defaults to 500). Later
+#'   records are still plotted.
 #' @param time_unit Unit for the time axis ("d" for days, "h" for hours, defaults to "d").
 #' @param line_color Color for connecting lines (defaults to "#B1B1B1").
 #' @param show_lines Logical, whether to show connecting lines (defaults to TRUE).
@@ -70,6 +71,9 @@ datamap <- function(dat,
                     input_unit = c("h", "d")) {
 
   input_unit <- match.arg(input_unit)
+  if (!identical(time_unit, "d") && !identical(time_unit, "h")) {
+    stop("`time_unit` must be \"d\" or \"h\".", call. = FALSE)
+  }
 
   # Default event definitions
   if (is.null(events)) {
@@ -126,7 +130,7 @@ datamap <- function(dat,
   # Build ggplot
   p <- ggplot(dat, aes(factor(ID), TIME / time_divisor))
 
-  # Add connecting lines if requested and any event has line = TRUE
+  # Add connecting lines for each event type with line = TRUE
   if (show_lines) {
     for (evt in events_present) {
       if (isTRUE(evt$line)) {
@@ -135,7 +139,6 @@ datamap <- function(dat,
           color = line_color,
           linetype = 1
         )
-        break  # Only need one line layer
       }
     }
   }

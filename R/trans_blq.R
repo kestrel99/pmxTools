@@ -38,20 +38,13 @@ estimate_lloq <- function(x) {
 #'   missing.
 #' @return A "trans" object based on the \code{scales} package for BLQ data.
 #' @family BLQ Transformation
-#' @examples
-#' \dontrun{
+#' @examplesIf utils::packageVersion("ggplot2") >= "3.5.0"
 #' library(ggplot2)
-#' ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
+#' p <- ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
 #'   geom_point()
-#' 
-#' ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
-#'   geom_point() +
-#'   scale_x_continuous(trans=blq_trans(lloq=3))
-#' 
-#' ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
-#'   geom_point() +
-#'   scale_x_continuous(trans=blq_log_trans(lloq=3))
-#' }
+#' p
+#' p + scale_y_continuous(transform=blq_trans(lloq=3))
+#' p + scale_y_continuous(transform=blq_log_trans(lloq=3))
 #' @export
 #' @importFrom scales trans_new breaks_extended
 blq_trans <- function(lloq, x, multiplier=0.5, lloq_text) {
@@ -59,7 +52,7 @@ blq_trans <- function(lloq, x, multiplier=0.5, lloq_text) {
     lloq <- estimate_lloq(x)
   }
   
-  breaks_blq_linear <- breaks_blq_general(lloq=lloq, breakfun=scales::breaks_extended)
+  breaks_blq_linear <- breaks_blq_general(lloq=lloq, breakfun=scales::breaks_extended, multiplier=multiplier)
   scales::trans_new(
     name=paste0("blq-", lloq),
     transform=ftrans_blq_linear(lloq=lloq, multiplier=multiplier),
@@ -79,9 +72,12 @@ blq_log_trans <- function(lloq, x, multiplier=0.5, base=10, lloq_text) {
     lloq <- estimate_lloq(x)
   }
   
-  breaks_blq_log <- breaks_blq_general(lloq=lloq, breakfun=scales::breaks_log, trans=log)
+  breaks_blq_log <-
+    breaks_blq_general(
+      lloq=lloq, breakfun=scales::breaks_log, trans=log, multiplier=multiplier, base=base
+    )
   scales::trans_new(
-    name=paste0("blq-log10-", lloq),
+    name=paste0("blq-log", base, "-", lloq),
     transform=ftrans_blq_log(lloq=lloq, multiplier=multiplier, base=base),
     inverse=itrans_blq_log(lloq=lloq, base=base),
     breaks=breaks_blq_log,
@@ -147,7 +143,7 @@ ftrans_blq_log <- function(lloq, multiplier, base=10) {
 #' @describeIn itrans_blq_linear Log-scale inverse transform
 #' @inheritParams blq_trans
 #' @export
-itrans_blq_log <- function(lloq, base) {
+itrans_blq_log <- function(lloq, base=10) {
   force(lloq)
   force(base)
   function(x) {
@@ -161,8 +157,9 @@ itrans_blq_log <- function(lloq, base) {
 
 #' Generate breaks for measurements below the limit of quantification
 #' 
-#' Breaks that are \code{< lloq} are removed.  If the lowest break is removed if
-#' it is too close to the lloq.
+#' Breaks that are \code{< lloq} are removed.  If any values are below the
+#' \code{lloq}, it is added as a break, and the lowest other break is removed if
+#' it is too close to it.
 #' 
 #' For ggplot2 scales.  This is not usually used directly.  See
 #' \code{blq_trans()} and \code{blq_log_trans()} for the functions that are
@@ -174,23 +171,29 @@ itrans_blq_log <- function(lloq, base) {
 #' @param trans A parameter translation function (typically either
 #'   \code{identity} for linear scale or \code{log} for log scale).
 #' @param ... passed as \code{breakfun(n=n, ...)}
+#' @param multiplier The \code{multiplier} of the transformation. When all values
+#'   are at or below the \code{lloq}, the only break is \code{lloq*multiplier},
+#'   where the transformation displays them, or \code{lloq} if \code{multiplier}
+#'   is \code{NULL} (the default).
 #' @return A function for calculating breaks with arguments \code{x} and
 #'   \code{n}
 #' @family BLQ Transformation
 #' @examples
 #' breaks_blq_general(lloq=3, breakfun=scales::breaks_extended)(1:100, n=5)
 #' @export
-breaks_blq_general <- function(lloq, breakfun, trans=identity, ...) {
+breaks_blq_general <- function(lloq, breakfun, trans=identity, ..., multiplier=NULL) {
   force(lloq)
   force(breakfun)
   force(trans)
+  force(multiplier)
   function(x, n=5) {
     if (all(is.na(x))) {
       # If all data are NA, then the normal way to create all-NA breaks should be used
       breakfun(n=n, ...)(x=x, n=n)
-    } else if (sum(!is.na(x) & x >= lloq) == 0) {
-      # All data are NA or BQL
-      lloq
+    } else if (all(x <= lloq, na.rm=TRUE)) {
+      # ggplot2 gives the limits after the inverse transformation, which returns
+      # exactly the LLOQ for BLQ values, but the axis only covers their display position.
+      if (is.null(multiplier)) lloq else lloq*multiplier
     } else {
       x_mask_blq <- !is.na(x) & x < lloq
       x_loq_censored <- x
@@ -209,10 +212,10 @@ breaks_blq_general <- function(lloq, breakfun, trans=identity, ...) {
         # If the lloq is added, it shouldn't be too close to the first break
         spacing <- diff(trans(breaks_orig))[1]
         # Drop breaks that are too close together
-        if ((min(trans(breaks_final)) - (0.5*spacing)) < trans(lloq)) {
+        if (!is.na(spacing) && (min(trans(breaks_final)) - (0.5*spacing)) < trans(lloq)) {
           breaks_final <- breaks_final[breaks_final > min(breaks_final)]
         }
-        breaks_final <- c(lloq, breaks_final)
+        breaks_final <- unique(c(lloq, breaks_final))
       }
       breaks_final
     }

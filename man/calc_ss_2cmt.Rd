@@ -38,7 +38,7 @@ calc_ss_2cmt_linear_oral_1(tad, tau, dose, ...)
 \item{...}{Passed to \code{calc_derived_2cpt()}}
 }
 \value{
-Concentration of drug at requested time (\code{t}) at steady-state, given provided set of parameters and variables.
+Concentration at each requested time after dose (\code{tad}) at steady state.
 }
 \description{
 The dosing regimen is chosen from the parameters supplied: \code{tinf} gives an

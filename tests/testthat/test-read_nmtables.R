@@ -198,3 +198,13 @@ test_that("read_nmtables() binds records the shared columns cannot tell apart in
   expect_equal(res$DV, c(0, 5))
   expect_equal(res$IPRED, c(10, 20))
 })
+
+test_that("read_nm_multi_table() keeps every table and rows starting with NaN", {
+  file <- withr::local_tempfile(lines = c(
+    "TABLE NO.  1", " A B", " NaN 1", " 2 2", " A B", " Inf 3", "TABLE NO.  1", " A B", " 1 9"
+  ))
+  out <- read_nm_multi_table(file)
+  expect_equal(names(out), c("TABLE NO.  1", "TABLE NO.  1"))
+  expect_equal(out[[1]], data.frame(A = c(NaN, 2, Inf), B = 1:3))
+  expect_equal(out[[2]], data.frame(A = 1, B = 9))
+})

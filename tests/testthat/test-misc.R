@@ -50,3 +50,42 @@ test_that("table_rtf() writes tibbles as it does data frames", {
   dat <- data.frame(Variable = c("a", "b"), n = c(1, 2))
   expect_equal(capture.output(table_rtf(tibble::as_tibble(dat))), capture.output(table_rtf(dat)))
 })
+
+test_that("get_auc() gives NA for a subject with a single record", {
+  d <- data.frame(ID = c("b", "a", "a"), TIME = c(0, 0, 2), DV = c(5, 1, 3))
+  expect_equal(get_auc(d), data.frame(ID = c("a", "b"), AUC = c(4, NA)))
+  expect_equal(get_auc(d[1, ]), data.frame(ID = "b", AUC = NA_real_))
+})
+
+test_that("table_rtf() writes only the header of a table with no rows", {
+  rows <- function(dat) sum(grepl("\\row }", capture.output(table_rtf(dat)), fixed = TRUE))
+  expect_equal(rows(iris[0, ]), 1)
+  expect_equal(rows(iris[1:2, ]), 3)
+})
+
+test_that("table_rtf() keeps line breaks within a cell", {
+  expect_true("52 (48)\\line [29 ; 67]\\cell " %in% capture.output(table_rtf(data.frame(a = "52 (48)\n[29 ; 67]"))))
+})
+
+test_that("table_rtf() restores the output connection after an error", {
+  file <- withr::local_tempfile()
+  sinks <- sink.number()
+  expect_error(table_rtf(data.frame(a = 1), outFile = file, digits = "x"))
+  expect_equal(sink.number(), sinks)
+  table_rtf(data.frame(a = 1), outFile = file)
+  expect_equal(readLines(file), capture.output(table_rtf(data.frame(a = 1))))
+})
+
+test_that("fmt_signif() marks only missing values, whatever the number of digits", {
+  expect_equal(fmt_signif(c(NA, 2), digits = 11), c("-", "2.0000000000"))
+  expect_equal(fmt_signif(-1e9, digits = 3), "-1000000000")
+  expect_equal(fmt_signif(c(36.44, 0, NA)), c("36.4", "0.00", "-"))
+})
+
+test_that("plot_cor_triangle() needs only column names", {
+  R <- matrix(c(1, 0.5, 0.2, 0.5, 1, 0.3, 0.2, 0.3, 1), 3, dimnames = list(NULL, c("WT", "AGE", "HT")))
+  named <- R
+  rownames(named) <- colnames(R)
+  expect_equal(plot_cor_triangle(R)$data, plot_cor_triangle(named)$data)
+  expect_equal(plot_cor_triangle(R)$data$r, c(0.5, 0.2, 0.3))
+})

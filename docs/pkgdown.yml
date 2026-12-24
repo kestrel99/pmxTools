@@ -1,7 +1,0 @@
-pandoc: 2.19.2
-pkgdown: 2.0.6
-pkgdown_sha: ~
-articles:
-  pk-curves: pk-curves.html
-last_built: 2023-02-24T10:24Z
-

@@ -27,7 +27,7 @@
 #' * _CovMatrix_: A data frame containing the complete variance-covariance matrix.
 #' * _OFV_: The objective function value.
 #' * _ThetaString_: A data frame containing all relevant fixed-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate, standard error, coefficient of variation, combined estimate and asymptotic confidence interval, and P-value.
-#' * _EtaString_: A data frame containing all relevant interindivudal random-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate (variance), standard error, coefficient of variation, percentage value (calculated as `100*sqrt(OMEGA)`), and shrinkage.
+#' * _EtaString_: A data frame containing all relevant interindividual random-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate (variance), standard error, coefficient of variation, percentage value (calculated as `100*sqrt(OMEGA)`), and shrinkage.
 #' * _EpsString_: A data frame containing all relevant residual random-effects parameter information, suitable for use in a table of parameter estimates. Contains parameter name, estimate (variance), standard error, coefficient of variation, percentage value (calculated as `100*sqrt(SIGMA)`), and shrinkage.
 #' * _RunTime_: Run time.
 #' * _ConditionN_: Condition number.
@@ -39,7 +39,7 @@
 #' 
 #' @examples
 #' \dontrun{
-#' nmOutput <- rnm("run315.lst")
+#' nmOutput <- rnm(315, pathNM = "path/to/run")
 #' }
 #'
 #' @export
@@ -233,9 +233,8 @@ rnm <-
     } else {
       ## Extract theta estimates
       sethetas       <- seEstLine[grep("THETA", names(rawres))]
-      for (it in 1:length(sethetas))
-        if (sethetas[it] == 1.00000E+10)
-          sethetas[it] <- 0
+      # NONMEM reports the SE of a fixed THETA as 1E+10
+      sethetas[sethetas == 1.00000E+10] <- NA
         
         ## Extract omega estimates
         omindx <- grep("OMEGA", names(rawres))
@@ -472,8 +471,9 @@ rnm <-
       file = file.path(pathNM, paste(name, extmod, sep = "")),
       sep = "\n",
       what = character(),
-      quiet = T
-    ), quote = "")
+      quiet = T,
+      quote = ""
+    ))
   names(NM)[1] <- "V1"
   NM$Parameter <-
     substr(NM$V1, ifelse(regexpr(";", NM$V1) == -1, 1000, regexpr(";", NM$V1) +
@@ -646,6 +646,7 @@ rnm <-
     THETAs$CV[is.na(f$cvthetas)] <- " "
     THETAs$CI[is.na(f$cvthetas)] <- " "
     THETAs$CIE[is.na(f$cvthetas)] <- " "
+    THETAs$fchCss[is.na(f$cvthetas)] <- " "
     names(THETAs)[5] <- paste(as.character(Pci), "% CI", sep = "")
     NameCI <- paste("Estimate", " (", names(THETAs)[5], ")", sep = "")
     names(THETAs)[6] <- NameCI

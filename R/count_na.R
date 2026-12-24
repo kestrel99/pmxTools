@@ -7,9 +7,7 @@
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
 #' 
 #' @examples
-#' \dontrun{
-#'  count_na(c(0,5,7,NA,3,3,NA))
-#' }
+#' count_na(c(0,5,7,NA,3,3,NA))
 #'
 #' @export
 

@@ -108,6 +108,7 @@ get_sigma <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       olo <- signif(m1 - 1.96 * m2, sigdig)
       o <- matrix(paste(olo, oup, sep = sep), dimnames = list("SIGMA1", 
                                                               "SIGMA1"))
+      o[is.na(m1) | is.na(m2)] <- NA
     }
     if (output == "all") {
       out <- list()
@@ -133,6 +134,7 @@ get_sigma <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       oup <- signif(m1 + 1.96 * m2, sigdig)
       olo <- signif(m1 - 1.96 * m2, sigdig)
       out$Sigma95CI <- paste(olo, oup, sep = sep)
+      out$Sigma95CI[is.na(m1) | is.na(m2)] <- NA
       m <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$sigmac))
       if (isTRUE(m == 1e+10)) 
         m <- NA
@@ -177,6 +179,7 @@ get_sigma <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       mlo <- fmt_signif(m1 - 1.96 * m2, sigdig)
       m <- matrix(paste(mlo, mup, sep = sep), nrow = nrow(m1), 
                   ncol = ncol(m2), dimnames = dimnames(m1))
+      m[is.na(m1) | is.na(m2)] <- NA
       o <- m
     }
     if (output == "all") {
@@ -196,6 +199,7 @@ get_sigma <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       mlo <- fmt_signif(m1 - 1.96 * m2, sigdig)
       m <- matrix(paste(mlo, mup, sep = sep), nrow = nrow(m1), 
                   ncol = ncol(m2), dimnames = dimnames(m1))
+      m[is.na(m1) | is.na(m2)] <- NA
       out$Sigma95CI <- m
       out$SigmaCorrelation <- signif(processMatrix(sapply(x$nonmem$problem[[ind_est]]$sigmac, unlist)), 
                                      sigdig)

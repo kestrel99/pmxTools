@@ -252,3 +252,10 @@ test_that("bandwidth_factor is ignored, with a warning, when resampling", {
 test_that("method must be resample or smooth", {
   expect_error(sample_nhanes(method = "jitter"), "'arg' should be one of")
 })
+
+test_that("sample_nhanes() rejects an infinite n and empty selections", {
+  expect_error(sample_nhanes(n = Inf), "'n' must be a single positive whole number")
+  expect_error(sample_nhanes(ages = integer(0)), "'ages' must have at least one value")
+  expect_error(sample_nhanes(sex = character(0)), "'sex' must have at least one value")
+  expect_error(sample_nhanes(cycles = character(0)), "'cycles' must have at least one value")
+})

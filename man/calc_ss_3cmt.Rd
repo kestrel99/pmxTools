@@ -38,7 +38,7 @@ calc_ss_3cmt_linear_oral_1(tad, tau, dose, ...)
 \item{...}{Passed to \code{calc_derived_3cpt()}}
 }
 \value{
-Concentration of drug at requested time (\code{t}) at steady-state, given provided set of parameters and variables.
+Concentration at each requested time after dose (\code{tad}) at steady state.
 }
 \description{
 The dosing regimen is chosen from the parameters supplied: \code{tinf} gives an
@@ -63,9 +63,9 @@ regimen-specific function listed below is then called.
 
 }}
 \examples{
-Ct <- calc_ss_3cmt_linear_bolus(t = 11.75, CL = 3.5, V1 = 20, V2 = 500,
+Ct <- calc_ss_3cmt_linear_bolus(tad = 11.75, CL = 3.5, V1 = 20, V2 = 500,
     V3 = 200, Q2 = 0.5, Q3 = 0.05, dose = 100, tau=24)
-Ctrough <- calc_ss_3cmt_linear_oral_1_lag(t = 11.75, CL = 3.5, V1 = 20, V2 = 500,
+Ctrough <- calc_ss_3cmt_linear_oral_1_lag(tad = 11.75, CL = 3.5, V1 = 20, V2 = 500,
     V3 = 200, Q2 = 0.5, Q3 = 0.05, ka = 1, dose = 100, tau=24, tlag = 1.5)
 Ct <- calc_ss_3cmt_linear_infusion(tad = 11.75, CL = 2.5, V1 = 20, V2 = 50,
     V3 = 100, Q2 = 0.5, Q3 = 0.05, dose = 1000, tinf=1, tau=24)

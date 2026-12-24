@@ -152,7 +152,7 @@ importFrom(ggplot2,
   theme_bw,
   theme_light
 )
-importFrom(magrittr,`%>%`)
+importFrom(magrittr,"%>%")
 importFrom(purrr,
   map,
   map_chr,

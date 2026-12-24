@@ -17,7 +17,7 @@ test_that("1-compartment model", {
   expect_equal(
     t,
     list(k10=0.064, Vss=25, thalf=10.83, alpha=0.064, trueA=0.04, fracA=1,
-         tau=6, AUCinf=1250, AUCtau=1249.983, Cmax=50.05775, Cmaxss=213.2689, Tmax=7.3, 
+         tau=6, AUCinf=1250, AUCtau=1249.983, Cmax=50.05775, Cmaxss=213.2689, Tmax=log(0.25/0.064)/(0.25-0.064), 
          AUCinf_dose_normalized=0.625, AUCtau_dose_normalized=0.6249915, Cmax_dose_normalized=0.02502888,
          Cmaxss_dose_normalized=0.1066344, step=0.1, CL=1.6, V1=25, ka=0.25, dose=2000),
     tolerance = 10e-5
@@ -32,7 +32,7 @@ test_that("1-compartment model", {
       thalf=c(1.083, 2.1661),
       alpha=c(0.64, 0.32),
       trueA=c(0.04, 0.04),
-      fracA=1,
+      fracA=c(1, 1),
       step=0.1,
       CL=c(16, 8), 
       V1=c(25, 25)

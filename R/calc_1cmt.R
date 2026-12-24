@@ -13,7 +13,7 @@
 #' @param dur Duration of zero-order absorption (h)
 #' @param tinf Duration of infusion (h)
 #' @param ... Passed to `calc_derived_1cpt()`
-#' @return Concentration of drug at requested time (\code{t}) after a single dose, given provided set of parameters and variables.
+#' @return Concentration at each requested time (\code{t}) after a single dose.
 #'
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
 #' @author Bill Denney, \email{wdenney@@humanpredictions.com}
@@ -62,8 +62,8 @@ calc_sd_1cmt_linear_infusion <- function(t, dose, tinf, ...) {
   check_conc_inputs(t = t, dose = dose, tinf = tinf)
   param <- calc_derived_1cpt(..., sigdig=Inf)
   ### C(t) after single dose - eq 1.6 p. 7
-  Ct <- (dose/tinf) * (1 / (param$k10*param$V1) ) * (1 - exp(-param$k10 * tinf)) * exp(-param$k10 * (t-tinf))
-  during <- (dose/tinf) * (1 / (param$k10*param$V1) ) * (1 - exp(-param$k10 * t))
+  Ct <- (dose/tinf) * (1 / (param$k10*param$V1) ) * -expm1(-param$k10 * tinf) * exp(-param$k10 * (t-tinf))
+  during <- (dose/tinf) * (1 / (param$k10*param$V1) ) * -expm1(-param$k10 * t)
   Ct <- piecewise_conc(t <= tinf, during, Ct)
   Ct
 }
@@ -77,8 +77,8 @@ calc_sd_1cmt_linear_oral_0 <- function(t, dose, dur, ...) {
   check_conc_inputs(t = t, dose = dose, dur = dur)
   param <- calc_derived_1cpt(..., sigdig=Inf)
   ### C(t) after single dose - eq 1.21 p. 13
-  Ct <- (dose/ dur) * (1 / (param$k10 * param$V1)) * (1 - exp(-param$k10 * dur)) * exp(-param$k10 * (t - dur))
-  during <- (dose/ dur) * (1 / (param$k10 * param$V1)) * (1 - exp(-param$k10 * t))
+  Ct <- (dose/ dur) * (1 / (param$k10 * param$V1)) * -expm1(-param$k10 * dur) * exp(-param$k10 * (t - dur))
+  during <- (dose/ dur) * (1 / (param$k10 * param$V1)) * -expm1(-param$k10 * t)
   Ct <- piecewise_conc(t <= dur, during, Ct)
   Ct
 }
@@ -106,9 +106,9 @@ calc_sd_1cmt_linear_oral_0_lag <- function(t, dose, dur, ...) {
   check_conc_inputs(t = t, dose = dose, dur = dur)
   param <- calc_derived_1cpt(..., sigdig=Inf)
   ### C(t) after single dose - eq 1.24 p. 13
-  Ct <- (dose / dur) * (1 / (param$k10 * param$V1)) * (1 - exp(-param$k10 * dur)) * exp(-param$k10 * (t - param$tlag - dur))
+  Ct <- (dose / dur) * (1 / (param$k10 * param$V1)) * -expm1(-param$k10 * dur) * exp(-param$k10 * (t - param$tlag - dur))
   Ct[t < param$tlag] <- 0
-  during <- (dose / dur) * (1 / (param$k10 * param$V1)) * (1 - exp(-param$k10 * (t - param$tlag)))
+  during <- (dose / dur) * (1 / (param$k10 * param$V1)) * -expm1(-param$k10 * (t - param$tlag))
   Ct <- piecewise_conc(t >= param$tlag & t < (dur+param$tlag), during, Ct)
   Ct
 }
@@ -129,7 +129,7 @@ calc_sd_1cmt_linear_oral_0_lag <- function(t, dose, dur, ...) {
 #' @param dur Duration of zero-order absorption (h)
 #' @param tinf Duration of infusion (h)
 #' @param ... Passed to `calc_derived_1cpt()`
-#' @return Concentration of drug at requested time (\code{t}) after a single dose, given provided set of parameters and variables.
+#' @return Concentration at each requested time after dose (\code{tad}) at steady state.
 #'
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
 #' @author Bill Denney, \email{wdenney@@humanpredictions.com}
@@ -144,13 +144,13 @@ calc_ss_1cmt <- function(tad, tau, dose, dur=NULL, tinf=NULL, ...) {
 #' @describeIn calc_ss_1cmt
 #' Calculate C(t) for a 1-compartment linear model with IV bolus dosing at steady state
 #' @examples
-#' Ct <- calc_ss_1cmt_linear_bolus(t=0:24, CL=6, V=25, dose=600, tau=24)
+#' Ct <- calc_ss_1cmt_linear_bolus(tad=0:24, CL=6, V=25, dose=600, tau=24)
 #' @export
 calc_ss_1cmt_linear_bolus <- function(tad, tau, dose, ...) {
   check_conc_inputs(tad = tad, tau = tau, dose = dose)
   param <- calc_derived_1cpt(..., sigdig=Inf)
   ### C(t) after single dose - eq 1.1 p. 5
-  Ct <- (dose/param$V1) * (exp(-param$k10*tad))/(1 - exp(-param$k10 * tau))
+  Ct <- (dose/param$V1) * (exp(-param$k10*tad))/-expm1(-param$k10 * tau)
   Ct
 }
 
@@ -162,24 +162,10 @@ calc_ss_1cmt_linear_bolus <- function(tad, tau, dose, ...) {
 calc_ss_1cmt_linear_infusion <- function(tad, tau, dose, tinf, ...) {
   check_conc_inputs(tad = tad, tau = tau, dose = dose, tinf = tinf)
   param <- calc_derived_1cpt(..., sigdig=Inf)
-  ### C(t) after single dose - eq 1.8 p. 8
+  ### C(t) at steady state - eq 1.8 p. 8
   Ct <-
-    (dose/tinf) *
-    (1 / (param$k10*param$V1) ) *
-    ((1 - exp(-param$k10 * tinf)) *
-       exp(-param$k10 * (tad - tinf))) /
-    (1 - exp(-param$k10 * tau))
-  during <-
-    (dose/tinf) *
-    (1 / (param$k10*param$V1) ) *
-    ((1 - exp(-param$k10 * tad)) +
-       exp(-param$k10 * tau) *
-       (((1 - exp(-param$k10 * tinf)) *
-           exp(-param$k10 * (tad - tinf))) /
-          (1 - exp(-param$k10 * tau))
-       )
-    )
-  Ct <- piecewise_conc(tad <= tinf, during, Ct)
+    (dose / tinf) *
+    ((param$trueA / param$alpha) * ss_zero_order_term(param$alpha, tad, tau, tinf))
   Ct
 }
 
@@ -194,21 +180,7 @@ calc_ss_1cmt_linear_oral_0 <- function(tad, tau, dose, dur, ...) {
   ### C(t) at steady state - eq 1.23 p. 14
   Ct <-
     (dose / dur) *
-    (1 / (param$k10 * param$V1)) *
-    ((1- exp(-param$k10 * dur)) *
-       exp(-param$k10 * (tad - dur)) /
-       (1 - exp(-param$k10 * tau))
-    )
-  during <-
-    (dose / dur) *
-    (1 / (param$k10 * param$V1)) *
-    ((1 - exp(-param$k10 * tad)) +
-       exp(-param$k10 * tau)*
-       ((1 - exp(-param$k10 * dur)) *
-          exp(-param$k10 * (tad - dur)) /
-          (1 - exp(-param$k10 * tau)))
-    )
-  Ct <- piecewise_conc(tad <= dur, during, Ct)
+    ((param$trueA / param$alpha) * ss_zero_order_term(param$alpha, tad, tau, dur))
   Ct
 }
 
@@ -249,8 +221,8 @@ calc_ss_1cmt_linear_oral_1 <- function(tad, tau, dose, ...) {
     (dose/param$V1) *
     (param$ka / (param$ka - param$k10)) *
     ((exp(-param$k10 * tad) /
-        (1 - exp(-param$k10 * tau))) -
-       (exp(-param$ka * tad) / (1 - exp(-param$ka * tau)))
+        -expm1(-param$k10 * tau)) -
+       (exp(-param$ka * tad) / -expm1(-param$ka * tau))
     )
   Ct
 }

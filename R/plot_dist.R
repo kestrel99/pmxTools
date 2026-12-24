@@ -147,6 +147,10 @@ plot_dist <- function(dat,
                            breaks = he_breaks,
                            outline_bars = he_outline_bars,
                            point_interval = he_point_interval,
+                           point_alpha=he_point_alpha,
+                           point_fill=he_point_fill,
+                           point_colour=he_point_colour,
+                           point_size=he_point_size,
                            na.rm = na.rm)
   }
   
@@ -164,6 +168,10 @@ plot_dist <- function(dat,
                            breaks = he_breaks,
                            outline_bars = he_outline_bars,
                            point_interval = he_point_interval,
+                           point_alpha=he_point_alpha,
+                           point_fill=he_point_fill,
+                           point_colour=he_point_colour,
+                           point_size=he_point_size,
                            na.rm = na.rm)
   }
   
@@ -182,6 +190,10 @@ plot_dist <- function(dat,
                            breaks = he_breaks,
                            outline_bars = he_outline_bars,
                            point_interval = he_point_interval,
+                           point_alpha=he_point_alpha,
+                           point_fill=he_point_fill,
+                           point_colour=he_point_colour,
+                           point_size=he_point_size,
                            na.rm = na.rm)
   }
   p <- p +
@@ -191,7 +203,8 @@ plot_dist <- function(dat,
                alpha=hp_alpha,
                col=hp_col,
                shape=hp_shape,
-               size=hp_size)+
+               size=hp_size,
+               na.rm = na.rm)+
     geom_boxplot(
       position=position_nudge(x=-0.15),
       width=bxp_width, 

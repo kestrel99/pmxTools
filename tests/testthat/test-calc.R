@@ -150,12 +150,12 @@ test_that("3-compartment linear, zero-order oral with lag time, single-dose", {
 })
 
 test_that("3-compartment linear, first-order oral, single-dose", {
-  expect_warning(t <- calc_sd_3cmt_linear_oral_1(t=seq(0, 24, by=3), CL = 87.6, V1 = 20.1, V2 = 186, V3=749, Q2 = 111, Q3 = 53.4, dose = 280, ka = 1.5))
+  expect_no_warning(t <- calc_sd_3cmt_linear_oral_1(t=seq(0, 24, by=3), CL = 87.6, V1 = 20.1, V2 = 186, V3=749, Q2 = 111, Q3 = 53.4, dose = 280, ka = 1.5))
   expect_equal(signif(t, 4), c(0.000000, 0.18840, 0.08987, 0.05655, 0.04174, 0.03386, 0.02878, 0.02497, 0.02185))
 })
 
 test_that("3-compartment linear, first-order oral with lag time, single-dose", {
-  expect_warning(t <- calc_sd_3cmt_linear_oral_1_lag(t=seq(0, 24, by=3), CL = 87.6, V1 = 20.1, V2 = 186, V3=749, Q2 = 111, Q3 = 53.4, dose = 280, ka = 1.5, tlag = 1.2))
+  expect_no_warning(t <- calc_sd_3cmt_linear_oral_1_lag(t=seq(0, 24, by=3), CL = 87.6, V1 = 20.1, V2 = 186, V3=749, Q2 = 111, Q3 = 53.4, dose = 280, ka = 1.5, tlag = 1.2))
   expect_equal(signif(t, 4), c(0.000000, 0.33090, 0.11500, 0.06653, 0.04644, 0.03653, 0.03060, 0.02639, 0.02303))
 })
 
@@ -180,12 +180,12 @@ test_that("3-compartment linear, zero-order oral with lag time, steady-state", {
 })
 
 test_that("3-compartment linear, first-order oral, steady-state", {
-  expect_warning(t <- calc_ss_3cmt_linear_oral_1(tad=seq(0, 24, by=3), CL = 87.6, V1 = 20.1, V2 = 186, V3=749, Q2 = 111, Q3 = 53.4, dose = 280, ka = 1.5, tau=12))
+  expect_no_warning(t <- calc_ss_3cmt_linear_oral_1(tad=seq(0, 24, by=3), CL = 87.6, V1 = 20.1, V2 = 186, V3=749, Q2 = 111, Q3 = 53.4, dose = 280, ka = 1.5, tau=12))
   expect_equal(signif(t, 4), c(0.09642, 0.27040, 0.16100, 0.11880, 0.09642, 0.08196, 0.07112, 0.06225, 0.05468))
 })
 
 test_that("3-compartment linear, first-order oral with lag time, steady-state", {
-  expect_warning(t <- calc_ss_3cmt_linear_oral_1_lag(tad=seq(0, 24, by=3), CL = 87.6, V1 = 20.1, V2 = 186, V3=749, Q2 = 111, Q3 = 53.4, dose = 280, ka = 1.5, tlag = 1.2, tau=12))
+  expect_no_warning(t <- calc_ss_3cmt_linear_oral_1_lag(tad=seq(0, 24, by=3), CL = 87.6, V1 = 20.1, V2 = 186, V3=749, Q2 = 111, Q3 = 53.4, dose = 280, ka = 1.5, tlag = 1.2, tau=12))
   expect_equal(signif(t, 4), c(0.10400, 0.41810, 0.19010, 0.13210, 0.10400, 0.08716, 0.07516, 0.06561, 0.05757))
 })
 
@@ -478,18 +478,25 @@ test_that("AUCtau is right for profiles that decay much faster than tau", {
   expect_equal(res$AUCtau, 1 / 100)
 })
 
-test_that("calc_derived_*() warns about flip-flop kinetics once", {
-  w <- character()
-  withCallingHandlers(
-    suppressMessages(calc_derived_3cpt(CL = 29.4, V1 = 23.4, V2 = 114, V3 = 4614, Q2 = 270, Q3 = 73,
-                                       dose = 1000, tau = 24, ka = 1, tlag = 30)),
-    warning = function(x) {
-      w <<- c(w, conditionMessage(x))
-      invokeRestart("muffleWarning")
-    }
-  )
+test_that("calc_derived_*() warns once when absorption is slower than the terminal phase", {
+  pars <- list(CL = 29.4, V1 = 23.4, V2 = 114, V3 = 4614, Q2 = 270, Q3 = 73, dose = 1000, tau = 24, tlag = 30)
+  w <- capture_warnings(suppressMessages(do.call(calc_derived_3cpt, c(pars, ka = 0.004))))
   expect_length(w, 1)
-  expect_match(w, "Flip-flop")
+  expect_match(w, "^Flip-flop")
+  # ka is below k10 (1.26) but above gamma (0.0045), so the terminal half-life is that of disposition
+  expect_no_warning(suppressMessages(do.call(calc_derived_3cpt, c(pars, ka = 1))))
+
+  two <- list(CL = 10, V1 = 10, V2 = 100, Q = 10) # k10 = 1, beta = 0.049
+  expect_no_warning(do.call(calc_derived_2cpt, c(two, ka = 0.5)))
+  expect_warning(do.call(calc_derived_2cpt, c(two, ka = 0.04)), "Flip-flop")
+  expect_warning(calc_derived_1cpt(CL = 1, V = 10, ka = 0.09), "Flip-flop")
+
+  # One warning for several parameter sets, whichever of them it applies to
+  w <- capture_warnings(suppressMessages(calc_derived_1cpt(CL = c(1, 5, 5), V = 10, ka = 0.4, dose = 1)))
+  expect_length(w, 1)
+  w <- capture_warnings(suppressMessages(calc_derived_1cpt(CL = 1:3, V = 10, ka = 1, dur = 1, dose = 1)))
+  expect_length(w, 1)
+  expect_match(w, "^Only one of")
 })
 
 test_that("concentrations are matched element by element when times and parameters are vectors", {
@@ -522,4 +529,192 @@ test_that("concentrations are matched element by element when times and paramete
       }
     }
   }
+})
+
+# Central concentration after a dose of 1, from the matrix exponential of the
+# compartment equations (scaling and squaring of the Taylor series), which
+# shares nothing with the closed-form solutions in the package.
+expm_series <- function(M) {
+  squarings <- max(0, ceiling(log2(max(rowSums(abs(M))))) + 4)
+  M <- M / 2^squarings
+  out <- term <- diag(nrow(M))
+  for (i in 1:20) {
+    term <- term %*% M / i
+    out <- out + term
+  }
+  for (i in seq_len(squarings)) out <- out %*% out
+  out
+}
+
+# States: depot, central, peripheral 1, peripheral 2, and the constant input rate
+rate_matrix <- function(p, ka = 0, input = Inf) {
+  A <- matrix(0, 5, 5)
+  A[1, 1] <- -ka
+  A[2, 1] <- ka
+  A[2, 2] <- -(p$CL + p$Q2 + p$Q3) / p$V1
+  A[3, 2] <- p$Q2 / p$V1
+  A[2, 3] <- p$Q2 / p$V2
+  A[3, 3] <- -p$Q2 / p$V2
+  A[4, 2] <- p$Q3 / p$V1
+  A[2, 4] <- p$Q3 / p$V3
+  A[4, 4] <- -p$Q3 / p$V3
+  A[2, 5] <- 1 / input
+  A
+}
+
+reference_conc <- function(times, p, start, ka = 0, input = Inf, tau = NULL) {
+  on <- rate_matrix(p, ka, input)
+  off <- rate_matrix(p, ka)
+  after <- function(t, x) {
+    if (is.infinite(input)) return(expm_series(off * t) %*% x)
+    x[5] <- 1
+    x <- expm_series(on * min(t, input)) %*% x
+    if (t > input) expm_series(off * (t - input)) %*% x else x
+  }
+  if (!is.null(tau)) {
+    # The amounts left before each dose are those one interval reproduces.
+    # States that the model does not use are left out, as they never empty.
+    used <- which(diag(off) != 0)
+    left <- expm_series(off * tau)[used, used, drop = FALSE]
+    start[used] <- start[used] + solve(diag(length(used)) - left, after(tau, start)[used])
+  }
+  vapply(times, function(t) after(t, start)[2] / p$V1, numeric(1))
+}
+
+test_that("every concentration function agrees with the matrix exponential of its compartment equations", {
+  models <- list(
+    list(CL = 5, V1 = 20),
+    list(CL = 5, V1 = 20, V2 = 40, Q2 = 8),
+    list(CL = 5, V1 = 20, V2 = 40, V3 = 150, Q2 = 8, Q3 = 3)
+  )
+  unused <- list(V2 = 1, V3 = 1, Q2 = 0, Q3 = 0)
+  regimens <- list(bolus = list(), infusion = list(tinf = 1.5), oral_0 = list(dur = 2.5), oral_1 = list(ka = 1.1),
+                   oral_0_lag = list(dur = 2.5, tlag = 0.7), oral_1_lag = list(ka = 1.1, tlag = 0.7))
+  tau <- 12
+  times <- c(0, 0.3, 0.7, 1.5, 2.5, 3.2, 6, 11.9)
+  for (n in 1:3) {
+    full <- utils::modifyList(unused, models[[n]])
+    for (r in names(regimens)) {
+      reg <- regimens[[r]]
+      lag <- if (is.null(reg$tlag)) 0 else reg$tlag
+      start <- if (is.null(reg$ka)) c(0, 1, 0, 0, 0) else c(1, 0, 0, 0, 0)
+      input <- c(reg$tinf, reg$dur, Inf)[1]
+      if (is.finite(input)) start[2] <- 0
+      ka <- if (is.null(reg$ka)) 0 else reg$ka
+      args <- c(models[[n]], reg, dose = 100)
+
+      sd <- do.call(paste0("calc_sd_", n, "cmt_linear_", r), c(list(t = times), args))
+      ref <- 100 * reference_conc(pmax(times - lag, 0), full, start, ka, input)
+      if (lag > 0) ref[times < lag] <- 0
+      expect_equal(sd, ref, tolerance = 1e-10, info = paste(n, r, "single dose"))
+
+      ss <- do.call(paste0("calc_ss_", n, "cmt_linear_", r), c(list(tad = times, tau = tau), args))
+      ref <- 100 * reference_conc((times - lag) %% tau, full, start, ka, input, tau)
+      expect_equal(ss, ref, tolerance = 1e-10, info = paste(n, r, "steady state"))
+    }
+  }
+})
+
+test_that("steady-state zero-order input is finite when a disposition phase is very fast", {
+  # exp(rate * input) overflows for these. During input the concentration is
+  # that of a constant infusion, dose / input / CL, which it reaches at once.
+  pars <- list(tad = c(0, 1, 12), tau = 24, dose = 100, CL = 50, V = 1)
+  expect_equal(do.call(calc_ss_1cmt_linear_infusion, c(pars, tinf = 20)), c(0, 0.1, 0.1))
+  expect_equal(do.call(calc_ss_1cmt_linear_oral_0, c(pars, dur = 20)), c(0, 0.1, 0.1))
+  expect_equal(do.call(calc_ss_1cmt_linear_oral_0_lag, c(pars, dur = 20, tlag = 6)), c(0.1, 0.1, 0.1))
+
+  # A fast alpha phase, against single doses superposed until they add nothing
+  two <- list(dose = 100, tinf = 20, CL = 5, V1 = 1, V2 = 20, Q2 = 50)
+  three <- c(two, V3 = 50, Q3 = 1)
+  tad <- c(0, 1, 12, 20, 23)
+  for (n in 2:3) {
+    pars <- list(two, three)[[n - 1]]
+    sd <- get(sprintf("calc_sd_%dcmt_linear_infusion", n))
+    ss <- get(sprintf("calc_ss_%dcmt_linear_infusion", n))
+    superposed <- vapply(tad, function(x) sum(do.call(sd, c(list(t = x + 24 * (0:200)), pars))), numeric(1))
+    expect_equal(do.call(ss, c(list(tad = tad, tau = 24), pars)), superposed, info = n)
+  }
+})
+
+test_that("disposition rate constants satisfy their defining equations for extreme parameters", {
+  for (V2 in c(1e2, 1e8, 1e12)) {
+    d <- calc_derived_2cpt(CL = 5, V1 = 1, V2 = V2, Q = 50, sigdig = Inf)
+    expect_equal(d$alpha * d$beta, d$k10 * d$k21, tolerance = 1e-14, info = V2)
+    expect_equal(d$alpha + d$beta, d$k10 + d$k12 + d$k21, tolerance = 1e-14, info = V2)
+  }
+  for (V3 in c(4614, 1e7, 1e10)) {
+    d <- calc_derived_3cpt(CL = 29.4, V1 = 23.4, V2 = 114, V3 = V3, Q2 = 270, Q3 = 73, sigdig = Inf)
+    expect_equal(d$alpha * d$beta * d$gamma, d$k10 * d$k21 * d$k31, tolerance = 1e-14, info = V3)
+    expect_equal(d$alpha + d$beta + d$gamma, d$k10 + d$k12 + d$k21 + d$k13 + d$k31, tolerance = 1e-14, info = V3)
+    expect_equal(d$alpha * (d$beta + d$gamma) + d$beta * d$gamma,
+                 d$k10 * (d$k21 + d$k31) + d$k21 * (d$k13 + d$k31) + d$k12 * d$k31, tolerance = 1e-12, info = V3)
+    expect_equal(d$trueA / d$alpha + d$trueB / d$beta + d$trueC / d$gamma, 1 / 29.4, tolerance = 1e-9, info = V3)
+  }
+})
+
+test_that("calc_derived_3cpt() works when the peripheral compartments exchange at the same rate", {
+  # The model is then a 2-compartment one with the peripheral compartments pooled
+  for (Q in c(1, 1e-3, 1e-6)) {
+    three <- calc_derived_3cpt(CL = 5, V1 = 10, V2 = 20, V3 = 20, Q2 = Q, Q3 = Q, sigdig = Inf)
+    two <- calc_derived_2cpt(CL = 5, V1 = 10, V2 = 40, Q = 2 * Q, sigdig = Inf)
+    expect_equal(c(three$alpha, three$gamma), c(two$alpha, two$beta), tolerance = 1e-12, info = Q)
+    expect_equal(three$beta, Q / 20, tolerance = 1e-8, info = Q)
+    expect_equal(three$fracB, 0, info = Q)
+  }
+  # alpha = beta, where no closed form with (alpha - beta) as a divisor exists
+  t <- c(0, 1, 5, 20)
+  expect_equal(calc_sd_3cmt_linear_bolus(t, dose = 1, CL = 1, V1 = 10, V2 = 1e-9, V3 = 1e-9, Q2 = 1e-10, Q3 = 1e-10),
+               exp(-0.1 * t) / 10, tolerance = 1e-6)
+})
+
+test_that("Cmax, Tmax and Cmaxss do not depend on the search grid", {
+  for (pars in list(c(ka = 100, k = 5), c(ka = 60, k = 1), c(ka = 1.1, k = 0.24))) {
+    ka <- pars[["ka"]]
+    k <- pars[["k"]]
+    d <- suppressMessages(calc_derived_1cpt(CL = k, V = 1, ka = ka, dose = 1, tau = 6))
+    tmax <- log(ka / k) / (ka - k)
+    expect_equal(d$Tmax, tmax, tolerance = 1e-6)
+    expect_equal(d$Cmax, exp(-k * tmax), tolerance = 1e-12)
+    tmax_ss <- log(ka * -expm1(-k * 6) / (k * -expm1(-ka * 6))) / (ka - k)
+    expect_equal(d$Cmaxss, exp(-k * tmax_ss) / -expm1(-k * 6), tolerance = 1e-12)
+    # With the peak just before the next dose, at the end of the interval
+    lagged <- suppressMessages(calc_derived_1cpt(CL = k, V = 1, ka = ka, dose = 1, tau = 6, tlag = 5.99 - tmax_ss))
+    expect_equal(lagged$Cmaxss, d$Cmaxss, tolerance = 1e-12)
+  }
+})
+
+test_that("calc_derived_*() warns when the inputs describe no single dosing regimen", {
+  pars <- list(list(CL = 1, V = 10), list(CL = 1, V1 = 10, V2 = 20, Q = 2),
+               list(CL = 1, V1 = 10, V2 = 20, V3 = 30, Q2 = 2, Q3 = 1))
+  for (n in 1:3) {
+    fun <- get(sprintf("calc_derived_%dcpt", n))
+    run <- function(...) suppressMessages(do.call(fun, c(pars[[n]], list(dose = 100, ...))))
+    expect_warning(res <- run(ka = 1, dur = 2), "Only one of `ka`, `dur` and `tinf` can be given, not `ka` and `dur`", fixed = TRUE)
+    expect_null(res$Cmax)
+    expect_equal(res$AUCinf, 100)
+    expect_warning(run(tinf = 1, tlag = 2), "`tlag` needs `ka` or `dur`", fixed = TRUE)
+    expect_no_warning(run(dur = 1, tlag = 2))
+  }
+})
+
+test_that("steady state with a lag that is a multiple of tau starts at the dose", {
+  # 3.6 - 3 * 1.2 is not zero in floating point
+  lagged <- list(tau = 1.2, dose = 100, CL = 1, V = 10, tlag = 3.6)
+  expect_equal(do.call(calc_ss_1cmt_linear_oral_1_lag, c(lagged, tad = 0, ka = 1)),
+               calc_ss_1cmt_linear_oral_1(tad = 0, tau = 1.2, dose = 100, CL = 1, V = 10, ka = 1))
+  expect_equal(do.call(calc_ss_1cmt_linear_oral_0_lag, c(lagged, tad = 0, dur = 0.5)),
+               calc_ss_1cmt_linear_oral_0(tad = 0, tau = 1.2, dose = 100, CL = 1, V = 10, dur = 0.5))
+  for (tau in c(0.1, 0.7, 1.2, 11.9)) for (n in 1:20) {
+    expect_no_error(calc_ss_1cmt_linear_oral_1_lag(tad = 0, tau = tau, dose = 1, CL = 1, V = 10, ka = 1, tlag = n * tau))
+  }
+})
+
+test_that("concentrations are precise when elimination is negligible", {
+  # With almost no elimination, an infusion gives dose / V, and steady state dose / (CL * tau)
+  expect_equal(calc_sd_1cmt_linear_infusion(t = 1, dose = 100, tinf = 1, CL = 1e-15, V = 10), 10)
+  expect_equal(calc_sd_1cmt_linear_oral_0(t = 1, dose = 100, dur = 1, CL = 1e-15, V = 10), 10)
+  expect_equal(calc_sd_1cmt_linear_oral_0_lag(t = 2, dose = 100, dur = 1, tlag = 1, CL = 1e-15, V = 10), 10)
+  expect_equal(calc_ss_1cmt_linear_bolus(tad = 1, tau = 1, dose = 100, CL = 1e-15, V = 10), 1e17)
+  expect_equal(calc_ss_1cmt_linear_infusion(tad = 1, tau = 1, dose = 100, tinf = 1, CL = 1e-15, V = 10), 1e17)
+  expect_equal(calc_ss_1cmt_linear_oral_1(tad = 1, tau = 1, dose = 100, ka = 2, CL = 1e-15, V = 10), 1e17)
 })

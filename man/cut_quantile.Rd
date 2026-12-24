@@ -29,7 +29,8 @@ Named list allows different quantile cuts per variable, e.g.
 \item Named list for per-variable settings, matched to \code{var} by name
 }}
 
-\item{missing_codes}{Values to treat as missing (defaults to c(-99, -999)).}
+\item{missing_codes}{Values to treat as missing (defaults to c(-99, -999)). Can be a
+named list of values per variable; the defaults apply to variables not in it.}
 
 \item{blq_label}{Label for BLQ/zero values (defaults to "BLQ").}
 

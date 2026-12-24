@@ -1,8 +1,9 @@
-#' Read NONMEM output into a list.
+#' Write a data frame as an RTF table.
 #'
 #' \code{table_rtf} generates an RTF table from a data frame.
 #'
-#' @param df A data frame.
+#' @param df A data frame. Text is written as it is, so RTF markup in it takes effect, except
+#'   that a line break becomes a line break within the cell.
 #' @param outFile A filename for writing the table to. If \code{NULL}, writes to console.
 #' @param rtfFile If \code{TRUE} (the default), then add RTF tabs to generate a fully formatted RTF file.
 #' @param boldHeader If \code{TRUE}, make the header bold.
@@ -25,7 +26,10 @@
 table_rtf <- function(df, outFile=NULL, rtfFile=TRUE, boldHeader=TRUE,
                      rowNames=FALSE, ...) {
 
-  if (!is.null(outFile)) sink(outFile)
+  if (!is.null(outFile)) {
+    sink(outFile)
+    on.exit(sink())
+  }
 
   # Cells are taken with df[k, i], which is only a single value in a plain data
   # frame (a tibble or data.table returns a one-cell table)
@@ -72,7 +76,7 @@ table_rtf <- function(df, outFile=NULL, rtfFile=TRUE, boldHeader=TRUE,
   cat("\\row }\n")
 
   # write table contents
-  for (k in 1:df.nrow) {
+  for (k in seq_len(df.nrow)) {
     cat("\\trowd\\trautofit1\\intbl\n")
 
     j<-1
@@ -83,7 +87,8 @@ table_rtf <- function(df, outFile=NULL, rtfFile=TRUE, boldHeader=TRUE,
     cat("{\n")
     if (rowNames==T) cat(rownames(df)[k],'\\cell\n',sep='')
     for (i in 1:df.ncol) {
-      cat(format(df[k,i],...),"\\cell \n",sep='')
+      # RTF ignores a line break in the file; \line is one in the cell
+      cat(gsub("\n", "\\line ", format(df[k,i],...), fixed=TRUE),"\\cell \n",sep='')
     }
     cat("}\n")
     cat("{\n")
@@ -98,6 +103,5 @@ table_rtf <- function(df, outFile=NULL, rtfFile=TRUE, boldHeader=TRUE,
   if (rtfFile) {
     cat("}\n")
   }
-  if (!is.null(outFile)) sink()
 }
 

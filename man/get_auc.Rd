@@ -16,7 +16,8 @@ get_auc(data, time = "TIME", id = "ID", dv = "DV")
 \item{dv}{A string containing the name of the dependent variable column in \code{data}.}
 }
 \value{
-A data frame containing one AUC value for every subject as defined by \code{id}.
+A data frame containing one AUC value for every subject as defined by \code{id}. It is
+\code{NA} for a subject with a single record, which has no interval to integrate over.
 
 Based on the \code{AUC} function originally written by Leonid Gibiansky in package MIfuns 5.1, from Metrum Institute.
 }
@@ -24,9 +25,9 @@ Based on the \code{AUC} function originally written by Leonid Gibiansky in packa
 Calculate the area under the curve (AUC) for each subject over the time interval for dependent variables (\code{dv}) using the trapezoidal rule.
 }
 \examples{
-\dontrun{
- AUCs <- get_auc(myAUCdata)
-}
+dat <- data.frame(ID = rep(1:2, each = 4), TIME = rep(c(0, 1, 2, 4), 2),
+                  DV = c(0, 10, 6, 2, 0, 8, 5, 1))
+get_auc(dat)
 
 }
 \references{

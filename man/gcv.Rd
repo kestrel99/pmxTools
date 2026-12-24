@@ -14,15 +14,13 @@ gcv(x, na.rm = F, neg.rm = F)
 \item{neg.rm}{Flag for removing negative or zero values (defaults to \code{FALSE}).}
 }
 \value{
-The geometric coefficient of variation of the input vector. If \code{neg.rm} is \code{FALSE} and values <= 0 are present, or \code{na.rm} is \code{FALSE} and \code{NA} values are present, \code{NA} will be returned.
+The geometric coefficient of variation of the input vector, as a fraction (multiply by 100 for percent, as \code{\link{gcv_convert}} returns). If \code{neg.rm} is \code{FALSE} and values <= 0 are present, or \code{na.rm} is \code{FALSE} and \code{NA} values are present, \code{NA} will be returned.
 }
 \description{
 Calculate a geometric coefficient of variation.
 }
 \examples{
-\dontrun{
- gcv(myvector)
-}
+gcv(c(0.5, 7, 8, 5))
 
 }
 \author{

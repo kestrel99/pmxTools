@@ -4,7 +4,7 @@
 \alias{breaks_blq_general}
 \title{Generate breaks for measurements below the limit of quantification}
 \usage{
-breaks_blq_general(lloq, breakfun, trans = identity, ...)
+breaks_blq_general(lloq, breakfun, trans = identity, ..., multiplier = NULL)
 }
 \arguments{
 \item{lloq}{The value of the lower limit of quantification as a numeric
@@ -17,14 +17,20 @@ were not present.}
 \code{identity} for linear scale or \code{log} for log scale).}
 
 \item{...}{passed as \code{breakfun(n=n, ...)}}
+
+\item{multiplier}{The \code{multiplier} of the transformation. When all values
+are at or below the \code{lloq}, the only break is \code{lloq*multiplier},
+where the transformation displays them, or \code{lloq} if \code{multiplier}
+is \code{NULL} (the default).}
 }
 \value{
 A function for calculating breaks with arguments \code{x} and
 \code{n}
 }
 \description{
-Breaks that are \code{< lloq} are removed.  If the lowest break is removed if
-it is too close to the lloq.
+Breaks that are \code{< lloq} are removed.  If any values are below the
+\code{lloq}, it is added as a break, and the lowest other break is removed if
+it is too close to it.
 }
 \details{
 For ggplot2 scales.  This is not usually used directly.  See

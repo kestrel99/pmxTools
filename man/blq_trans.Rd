@@ -39,19 +39,14 @@ minimum value above zero.
 
 }}
 \examples{
-\dontrun{
+\dontshow{if (utils::packageVersion("ggplot2") >= "3.5.0") withAutoprint(\{ # examplesIf}
 library(ggplot2)
-ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
+p <- ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
   geom_point()
-
-ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
-  geom_point() +
-  scale_x_continuous(trans=blq_trans(lloq=3))
-
-ggplot(data=data.frame(x=1:10, y=1:10), aes(x=x, y=y)) +
-  geom_point() +
-  scale_x_continuous(trans=blq_log_trans(lloq=3))
-}
+p
+p + scale_y_continuous(transform=blq_trans(lloq=3))
+p + scale_y_continuous(transform=blq_log_trans(lloq=3))
+\dontshow{\}) # examplesIf}
 }
 \seealso{
 Other BLQ Transformation:

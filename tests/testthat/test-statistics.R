@@ -51,3 +51,10 @@ test_that("gcv() handles missing values", {
   expect_true(is.na(gcv(c(1, 2, NA))))
   expect_equal(gcv(c(1, 2, NA), na.rm = TRUE), gcv(c(1, 2)))
 })
+
+test_that("gm() returns a numeric NA for missing and non-positive values", {
+  expect_identical(gm(c(1, 2, NA)), NA_real_)
+  expect_identical(gm(c(-1, 2)), NA_real_)
+  expect_equal(gm(c(-1, 2, 8), neg.rm = TRUE), 4)
+  expect_equal(gm(c(NA, 2, 8), na.rm = TRUE), 4)
+})

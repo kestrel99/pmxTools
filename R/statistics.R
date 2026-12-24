@@ -18,15 +18,8 @@ gm <- function(x, na.rm=FALSE, neg.rm=FALSE) {
   if (na.rm) z <- z[!is.na(z)]
   if (neg.rm) z <- z[z > 0]
 
-  if(any(is.na(z))) {
-    out <- as.numeric(NA)
-  }
-  if(length(z[z<=0])>0) {
-    out <- NA
-  } else {
-    out <- exp(mean(log(z)))
-  }
-  out
+  if (anyNA(z) || any(z <= 0)) return(NA_real_)
+  exp(mean(log(z)))
 }
 
 #' Calculate percentage coefficient of variation
@@ -55,7 +48,8 @@ pcv <- function(x, na.rm=FALSE) {
 #'   vector of values to compute the gcv from)
 #' @param gsd The geometric standard deviation
 #'
-#' @return Geometric coefficient of variation
+#' @return Geometric coefficient of variation, in percent. (\code{\link{gcv}} returns a
+#'   fraction.)
 #' 
 #' @author Bill Denney
 #'
@@ -80,14 +74,12 @@ gcv_convert <- function(gvar=gsd^2, gsd) {
 #' @param na.rm Flag for removing \code{NA} values (defaults to \code{FALSE}).
 #' @param neg.rm Flag for removing negative or zero values (defaults to \code{FALSE}).
 #'
-#' @return The geometric coefficient of variation of the input vector. If \code{neg.rm} is \code{FALSE} and values <= 0 are present, or \code{na.rm} is \code{FALSE} and \code{NA} values are present, \code{NA} will be returned.
+#' @return The geometric coefficient of variation of the input vector, as a fraction (multiply by 100 for percent, as \code{\link{gcv_convert}} returns). If \code{neg.rm} is \code{FALSE} and values <= 0 are present, or \code{na.rm} is \code{FALSE} and \code{NA} values are present, \code{NA} will be returned.
 #' 
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}
 #' 
 #' @examples
-#' \dontrun{
-#'  gcv(myvector)
-#' }
+#' gcv(c(0.5, 7, 8, 5))
 #'
 #' @export
 

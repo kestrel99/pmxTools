@@ -30,6 +30,9 @@ get_shrinkage <- function (x, output = "eta", type="sd", sigdig = 3, est.step=NU
   if (!(output %in% c("eta", "epsilon", "all"))) {
     stop("Please select a valid output option (eta, epsilon, all).")
   }
+  if (!(type %in% c("sd", "vr"))) {
+    stop("Please select a valid type option (sd, vr).")
+  }
   
   eta <- NA
   eps <- NA
@@ -41,24 +44,24 @@ get_shrinkage <- function (x, output = "eta", type="sd", sigdig = 3, est.step=NU
   if(!is.null(x$nonmem$problem[[ind_est]]$etashrink)) {
     
     eta <- signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$etashrink)), sigdig)
-    names(eta) <- paste("ETA",1:length(eta),sep = "")
+    names(eta) <- sprintf("ETA%d", seq_along(eta))
     
     eps <- signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$epsshrink)), sigdig)
-    names(eps) <- paste("EPS",1:length(eps),sep = "")
+    names(eps) <- sprintf("EPS%d", seq_along(eps))
     
   } else {
     
     eta <- signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$etashrinksd)), sigdig)
-    names(eta) <- paste("ETA",1:length(eta),sep = "")
+    names(eta) <- sprintf("ETA%d", seq_along(eta))
     
     eps <- signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$epsshrinksd)), sigdig)
-    names(eps) <- paste("EPS",1:length(eps),sep = "")
+    names(eps) <- sprintf("EPS%d", seq_along(eps))
     
     etavr <- signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$etashrinkvr)), sigdig)
-    names(etavr) <- paste("ETA",1:length(eta),sep = "")
+    names(etavr) <- sprintf("ETA%d", seq_along(etavr))
   
     epsvr <- signif(as.numeric(unlist(x$nonmem$problem[[ind_est]]$epsshrinkvr)), sigdig)
-    names(epsvr) <- paste("EPS",1:length(eps),sep = "")        
+    names(epsvr) <- sprintf("EPS%d", seq_along(epsvr))        
     
   }
   if (output == "eta" & type=="sd") {

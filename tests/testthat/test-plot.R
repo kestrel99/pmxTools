@@ -40,3 +40,38 @@ test_that("plot_dist() shows one distribution per group when the groups are numb
   expect_equal(boxes$middle, c(0.55, 1.55, 2.55))
   expect_equal(built$layout$panel_params[[1]]$x$get_labels(), c("10", "20", "100"))
 })
+
+test_that("plot_nmprogress() marks zero change, for percentages only", {
+  hline <- function(...) {
+    p <- plot_nmprogress(fileName = "testData/runR001", fileExt = ".res", ...)
+    Filter(function(l) inherits(l$geom, "GeomHline"), p$layers)
+  }
+  expect_equal(hline(idlineCol = "blue")[[1]]$aes_params$colour, "blue")
+  expect_length(hline(metric = "est"), 0)
+})
+
+test_that("plot_nmprogress() stops for input it cannot plot", {
+  expect_error(plot_nmprogress("testData/runR001", metric = "percent"), "valid metric")
+  dir <- withr::local_tempdir()
+  expect_error(plot_nmprogress(file.path(dir, "run1")), "Could not find the raw results file")
+  ext <- readLines("testData/runR001.ext")
+  writeLines(c(ext, sub("TABLE NO.     1", "TABLE NO.     2", ext, fixed = TRUE)), file.path(dir, "run1.ext"))
+  expect_error(plot_nmprogress(file.path(dir, "run1")), "More than one estimation step")
+})
+
+test_that("plot_nmprogress() needs a single metric", {
+  expect_error(plot_nmprogress("run1", metric = character(0)), "valid metric")
+  expect_error(plot_nmprogress("run1", metric = c("est", "perc")), "valid metric")
+})
+
+test_that("plot_dist() styles the point for every slab type and drops missing values silently", {
+  dat <- data.frame(y = c(1:9, NA))
+  for (type in c("pdf", "cdf", "ccdf", "histogram")) {
+    pdf(NULL)
+    p <- expect_no_warning(plot_dist(dat, "y", he_slab_type = type, he_point_colour = "blue", he_point_size = 5, na.rm = TRUE))
+    dev.off()
+    params <- c(p$layers[[1]]$aes_params, p$layers[[1]]$geom_params)
+    expect_equal(params$point_colour, "blue", info = type)
+    expect_equal(params$point_size, 5, info = type)
+  }
+})

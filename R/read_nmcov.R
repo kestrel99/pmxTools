@@ -3,10 +3,11 @@
 #' @inheritParams read_nm_all
 #' @param fileName Root filename for the NONMEM run (e.g. "run315").
 #'
-#' This function reads the ".cov" NONMEM output table, and will return an error if this
-#' is missing.
+#' @details This function reads the ".cov" NONMEM output table.
 #'
-#' @return A symmetrical variance-covariance matrix covering all model parameters.
+#' @return A symmetrical variance-covariance matrix covering all model
+#'   parameters, a list of them if the file holds more than one table, or
+#'   \code{NULL}, with a warning, if the file is missing.
 #'
 #' @seealso NONMEM (\url{https://www.iconplc.com/solutions/technologies/nonmem})
 #' @author Justin Wilkins, \email{justin.wilkins@@occams.com}

@@ -121,6 +121,7 @@ get_omega <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       olo <- fmt_signif(m1 - 1.96 * m2, sigdig)
       o <- matrix(paste(olo, oup, sep = sep), dimnames = list("OMEGA1", 
                                                               "OMEGA1"))
+      o[is.na(m1) | is.na(m2)] <- NA
     }
     if (output == "all") {
       out <- list()
@@ -146,6 +147,7 @@ get_omega <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       oup <- fmt_signif(m1 + 1.96 * m2, sigdig)
       olo <- fmt_signif(m1 - 1.96 * m2, sigdig)
       out$Omega95CI <- paste(olo, oup, sep = sep)
+      out$Omega95CI[is.na(m1) | is.na(m2)] <- NA
       m <- as.numeric(unlist(x$nonmem$problem[[ind_est]]$omegac))
       if (isTRUE(m == 1e+10)) 
         m <- NA
@@ -191,8 +193,8 @@ get_omega <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       mlo <- fmt_signif(m1 - 1.96 * m2, sigdig)
       m <- matrix(paste(mlo, mup, sep = sep), nrow = nrow(m1), 
                   ncol = ncol(m2), dimnames = dimnames(m1))
+      m[is.na(m1) | is.na(m2)] <- NA
       o <- m
-      o[o=="---"] <- NA
     }
     if (output == "all") {
       out <- list()
@@ -211,12 +213,12 @@ get_omega <- function (x, output = "est", sigdig = 6, sep = "-", est.step=NULL)
       mlo <- fmt_signif(m1 - 1.96 * m2, sigdig)
       m <- matrix(paste(mlo, mup, sep = sep), nrow = nrow(m1), 
                   ncol = ncol(m2), dimnames = dimnames(m1))
+      m[is.na(m1) | is.na(m2)] <- NA
       out$Omega95CI <- m
       out$OmegaCorrelation <- signif(processMatrix(sapply(x$nonmem$problem[[ind_est]]$omegac, unlist)), 
                                      sigdig)
       out$OmegaCorrelationSE <- signif(processMatrix(sapply(x$nonmem$problem[[ind_est]]$omegacse, unlist)), 
                                        sigdig)
-      out$Omega95CI[out$Omega95CI=="---"] <- NA
       o <- out
     }
   }

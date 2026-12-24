@@ -71,5 +71,6 @@ ss_time_after_lag <- function(tad, tau, tlag) {
     stop("`tlag` is required for the lag-time models.", call. = FALSE)
   }
   elapsed <- tad - tlag
-  elapsed + tau * pmax(0, ceiling(-elapsed / tau))
+  # The sum can round to just below zero when the lag is a multiple of tau
+  pmax(0, elapsed + tau * pmax(0, ceiling(-elapsed / tau)))
 }

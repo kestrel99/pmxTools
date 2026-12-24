@@ -40,8 +40,8 @@ datamap(
 }
 Examples of common event types:
 \describe{
-\item{dose}{Dose events (TYPE = 0)}
-\item{pk}{PK observations (TYPE = 1)}
+\item{dose}{Dose events (TYPE = 1)}
+\item{pk}{PK observations (TYPE = 0)}
 \item{pd}{PD observations (TYPE = 2)}
 }
 If NULL, uses default NONMEM EVID events with doses (1) and observations (0).}
@@ -50,7 +50,8 @@ If NULL, uses default NONMEM EVID events with doses (1) and observations (0).}
 
 \item{ysize}{Font size for y-axis text (defaults to 6).}
 
-\item{max_time}{Maximum time to display on y-axis (defaults to 500).}
+\item{max_time}{Time, in days, up to which the time axis has breaks (defaults to 500). Later
+records are still plotted.}
 
 \item{time_unit}{Unit for the time axis ("d" for days, "h" for hours, defaults to "d").}
 

@@ -7,6 +7,54 @@
 
 * `dgr_table()` takes the geometric mean of the positive values only, as before 1.6. Since then, any zero or negative value made it `NA`.
 
+* `blq_trans()` and `blq_log_trans()` label the axis when every value is below the LLOQ. The only break was at the LLOQ, outside the range drawn, so the axis had no tick. `breaks_blq_general()` gains a `multiplier` argument for this.
+
+* `blq_log_trans()` uses `base` for the axis breaks and the name of the transformation, which were always those of base 10. `itrans_blq_log()` has the default `base = 10`, like `ftrans_blq_log()`.
+
+* `breaks_blq_general()` no longer stops with an error when there is only one break, or lists the LLOQ twice when it is already a break.
+
+* `get_auc()` returns `NA` for a subject with a single record. Such subjects were left out of the result, and it stopped with an error if there were no others.
+
+* `table_rtf()` keeps line breaks within a cell, as in the output of `dgr_table()`, writes only the header for a table with no rows, and no longer leaves output diverted to `outFile` after an error.
+
+* `cut_quantile()` stops unless the number of groups is 2 to 5, as documented; more groups gave columns named `NA`. With `id`, columns from an earlier call are replaced, rather than duplicated with the suffixes `.x` and `.y`. If `missing_codes` is a list, a variable not in it uses the default codes, rather than those of the first variable listed.
+
+* `datamap()` draws lines for every event type with `line = TRUE`, not only the first, and stops if `time_unit` is not `"d"` or `"h"`. Any other value was taken as days, including `"hours"`.
+
+* `plot_nmprogress()` draws the line at zero change that `idlineCol` describes, no longer needs the NONMEM output file itself (only the `.ext` file), and stops if `metric` is not `"est"` or `"perc"`.
+
+* Fixes to the calculated concentrations and derived pharmacokinetic parameters, which are now tested against an independent numerical solution of the compartment equations:
+  * The steady-state infusion and zero-order absorption functions (`calc_ss_*_infusion()`, `calc_ss_*_oral_0()` and `calc_ss_*_oral_0_lag()`) no longer return `NaN` when a disposition phase is very fast compared with the input.
+  * The steady-state functions with a lag time no longer stop with an error about `tad` when `tlag` is a multiple of `tau` that is subject to rounding, such as `tlag = 3.6` with `tau = 1.2`.
+  * Concentrations are precise when a rate constant is close to zero.
+  * `calc_derived_3cpt()`, and the 3-compartment functions that use it, no longer return `NaN` when both peripheral compartments exchange at the same, slow rate, and keep their precision when rate constants are nearly equal, or differ by up to about ten orders of magnitude. `calc_derived_2cpt()` likewise keeps the precision of `beta` when it is very small.
+  * `Cmax`, `Tmax` and `Cmaxss` are located precisely, rather than at the nearest multiple of `step`, which understated `Cmax` when absorption was fast compared with `step`.
+  * The flip-flop kinetics warning for 2- and 3-compartment models is given when `ka` is lower than the terminal rate constant (`beta` or `gamma`). It was given when `ka` was lower than `k10`, which does not affect the terminal half-life.
+  * `calc_derived_*()` warns when `ka`, `dur`, `tinf` and `tlag` are combined in a way that describes no single dosing regimen. `Cmax` and the steady-state parameters were left out without explanation.
+  * With vectors of parameters, every parameter returned has one value per parameter set, as documented, also without `dose`.
+
+* `rnm()` shows a fixed THETA as `(Fixed)`, without a confidence interval or P-value. It was given a standard error of 0 and `P < 0.00001`. The names of THETAs are also found when the control stream contains verbatim code.
+
+* `get_omega()`, `get_sigma()` and `get_est_table()` give `NA` as the confidence interval of a fixed parameter in every case. `get_sigma()` gave `"---"`, as did `get_omega()` with another `sep`.
+
+* `get_probinfo()` calculates the condition number from the absolute eigenvalues, which matters when one is negative, and no longer stops when the run does not say whether the covariance step was omitted.
+
+* `get_shrinkage()` no longer stops when a run has no residual error shrinkage, and gives a clear error for an invalid `type`.
+
+* `read_scm()` numbers the steps of the backward search from 1, rather than 2.
+
+* `read_nm_multi_table()` returns every table when several have the same heading, rather than only the last. It and `read_nmtables()` keep rows whose first value is `NaN` or `Inf`.
+
+* `cut_quantile()` applies a named `unit` only to the variables it names. A single named unit was applied to all variables, and with several the others were labelled `NA`.
+
+* `fmt_signif()` gives `"-"` for missing values also when `digits` is more than 10, and no longer for -1000000000.
+
+* `plot_dist()` uses the `he_point_*` arguments for every `he_slab_type`, not only `"pdf"`, and `na.rm` also for the jittered points.
+
+* `plot_cor_triangle()` works for a matrix with column names only, as documented; the plot was empty.
+
+* `polyserial()`, `het_cor()` and `sample_nhanes()` give clear errors for infinite values and empty selections.
+
 # pmxTools 1.8.0
 
 * `datamap()` gains an `input_unit` argument (`"h"` or `"d"`) giving the unit of the time column. Times were previously assumed to be in hours, so times recorded in days were wrongly divided by 24 on the default day axis. The default, `"h"`, keeps the existing behavior.

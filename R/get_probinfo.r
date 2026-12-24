@@ -37,7 +37,7 @@ get_probinfo <- function(x, sigdig=6, est.step=NULL){
                           nTHETA = ifelse(sum(match(names(prob_options),"nthetat"), na.rm = T) == 1, as.numeric(prob_options$nthetat), NA),
                           nOMEGA = length(x$nonmem$problem[[ind_est]]$omega),
                           nSIGMA = length(x$nonmem$problem[[ind_est]]$sigma),
-                          COV_STEP_OMITTED = ifelse(prob_options$cov_omitted == 'no', 'NO', 'YES'),
+                          COV_STEP_OMITTED = if (is.null(prob_options$cov_omitted)) NA else ifelse(prob_options$cov_omitted == 'no', 'NO', 'YES'),
                           COV_MATRIX = ifelse(sum(match(names(prob_options),"cov_matrix"), na.rm = T) == 1, prob_options$cov_matrix, NA))
   
   
@@ -52,9 +52,8 @@ get_probinfo <- function(x, sigdig=6, est.step=NULL){
                          condition_number=NA)
   
   if(!is.null(x$nonmem$problem[[ind_est]]$eigenvalues)) {
-    est_info$condition_number = ifelse(min(as.numeric(unlist(x$nonmem$problem[[ind_est]]$eigenvalues))) != 0, 
-                                       signif(abs(max(as.numeric(unlist(x$nonmem$problem[[ind_est]]$eigenvalues))))/abs(min(as.numeric(unlist(x$nonmem$problem[[ind_est]]$eigenvalues)))), sigdig),
-                                       Inf)   ## ratio of absolute max and min eigenvalues
+    eigenvalues <- abs(as.numeric(unlist(x$nonmem$problem[[ind_est]]$eigenvalues)))
+    est_info$condition_number <- signif(max(eigenvalues)/min(eigenvalues), sigdig)
   }
   
  

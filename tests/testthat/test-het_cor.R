@@ -180,3 +180,7 @@ test_that("plot_cor_triangle checks R", {
   expect_error(plot_cor_triangle(R[, -1]), "`R` must be a square matrix")
   expect_error(plot_cor_triangle(as.data.frame(R)), "`R` must be a square matrix")
 })
+
+test_that("polyserial() stops for infinite values", {
+  expect_error(polyserial(c(1, 2, Inf), ordered(c("a", "b", "b"))), "finite")
+})

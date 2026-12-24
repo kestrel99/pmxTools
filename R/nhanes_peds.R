@@ -81,6 +81,9 @@ nhanes_sample_kernel <- function(kernel, n, vars, smooth) {
 }
 
 nhanes_check_values <- function(arg, values, allowed) {
+  if (length(values) == 0) {
+    stop("'", arg, "' must have at least one value", call. = FALSE)
+  }
   bad <- setdiff(values, allowed)
   if (length(bad) > 0) {
     stop(
@@ -190,7 +193,7 @@ sample_nhanes <- function(n = 500,
       call. = FALSE
     )
   }
-  if (!is.numeric(n) || length(n) != 1 || is.na(n) || n < 1 || n != round(n)) {
+  if (!is.numeric(n) || length(n) != 1 || !is.finite(n) || n < 1 || n != round(n)) {
     stop("'n' must be a single positive whole number", call. = FALSE)
   }
   if (!is.numeric(bandwidth_factor) || length(bandwidth_factor) != 1 ||
