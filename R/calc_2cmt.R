@@ -194,22 +194,11 @@ calc_ss_2cmt_linear_bolus <- function(tad, tau, dose, ...) {
 calc_ss_2cmt_linear_infusion <- function(tad, tau, dose, tinf, ...) {
   check_conc_inputs(tad = tad, tau = tau, dose = dose, tinf = tinf)
   param <- calc_derived_2cpt(..., sigdig=Inf)
-  ### macroconstants - 1.2.2 p. 21
-  A <- 1 / param$V1 * ((param$alpha-param$k21)/(param$alpha-param$beta))
-  B <- 1 / param$V1 * ((param$beta-param$k21)/(param$beta-param$alpha))
   ### C(t) at steady state - eq 1.38 p. 23
-  InfA1 <- 1-exp(-1*param$alpha*tad)
-  InfA2 <- exp(-1*param$alpha*tau)*(((1-exp(-1*param$alpha*tinf))* exp(-1*param$alpha*(tad-tinf)))/(1-exp(-1*param$alpha*tau)))
-  InfB1 <- 1-exp(-1*param$beta*tad)
-  InfB2 <- exp(-1*param$beta*tau)*(((1-exp(-1*param$beta*tinf))* exp(-1*param$beta*(tad-tinf)))/(1-exp(-1*param$beta*tau)))
-  
-  PInfA2 <- (((1-exp(-1*param$alpha*tinf))* exp(-1*param$alpha*(tad-tinf)))/(1-exp(-1*param$alpha*tau)))
-  PInfB2 <- (((1-exp(-1*param$beta *tinf))* exp(-1*param$beta *(tad-tinf)))/(1-exp(-1*param$beta *tau)))
-  
-  InfProf  <- A/param$alpha*(InfA1+InfA2)+B/param$beta*(InfB1+InfB2)
-  PInfProf <- A/param$alpha*(PInfA2)+B/param$beta*(PInfB2)
-  
-  Ct <- dose/tinf*(InfProf*(tad<=tinf)+PInfProf*(tad>tinf))
+  Ct <-
+    (dose / tinf) *
+    ((param$trueA / param$alpha) * ss_zero_order_term(param$alpha, tad, tau, tinf) +
+       (param$trueB / param$beta) * ss_zero_order_term(param$beta, tad, tau, tinf))
   Ct
 }
 
@@ -222,39 +211,11 @@ calc_ss_2cmt_linear_infusion <- function(tad, tau, dose, tinf, ...) {
 calc_ss_2cmt_linear_oral_0 <- function(tad, tau, dose, dur, ...) {
   check_conc_inputs(tad = tad, tau = tau, dose = dose, dur = dur)
   param <- calc_derived_2cpt(..., sigdig=Inf)
-  ### macroconstants - 1.2.4 p. 28
-  A <- (1/param$V1) * ((param$alpha - param$k21) / (param$alpha - param$beta ))
-  B <- (1/param$V1) * ((param$beta  - param$k21) / (param$beta  - param$alpha))
   ### C(t) at steady state - eq 1.53 p. 30
-  c1  <- dose / dur
-  ca1 <- A / param$alpha
-  cb1 <- B / param$beta
-  
-  c1a1 <- 1 - exp(-param$alpha * dur)
-  c1a2 <- exp(-param$alpha * (tad - dur))
-  c1a3 <- 1 - exp(-param$alpha * tau)
-  
-  c1b1 <- 1 - exp(-param$beta * dur)
-  c1b2 <- exp(-param$beta * (tad - dur))
-  c1b3 <- 1 - exp(-param$beta * tau)
-  
-  c2a1 <- 1 - exp(-param$alpha * tad)
-  c2a2 <- exp(-param$alpha * tau)
-  c2a3 <- 1 - exp(-param$alpha * dur)
-  c2a4 <- exp(-param$alpha * (tad - dur))
-  c2a5 <- 1 - exp(-param$alpha * tau)
-  
-  c2b1 <- 1 - exp(-param$beta * tad)
-  c2b2 <- exp(-param$beta * tau)
-  c2b3 <- 1 - exp(-param$beta * dur)
-  c2b4 <- exp(-param$beta * (tad - dur))
-  c2b5 <- 1 - exp(-param$beta * tau)
-  
-  Ct <- c1 * ((ca1 * ((c1a1 * c1a2) / c1a3)) +
-                (cb1 * ((c1b1 * c1b2) / c1b3)))
-  during <- c1 * ((ca1 * (c2a1 + c2a2*((c2a3 * c2a4)/c2a5))) +
-                           (cb1 * (c2b1 + c2b2*((c2b3 * c2b4)/c2b5))))
-  Ct <- piecewise_conc(tad < dur, during, Ct)
+  Ct <-
+    (dose / dur) *
+    ((param$trueA / param$alpha) * ss_zero_order_term(param$alpha, tad, tau, dur) +
+       (param$trueB / param$beta) * ss_zero_order_term(param$beta, tad, tau, dur))
   Ct
 }
 

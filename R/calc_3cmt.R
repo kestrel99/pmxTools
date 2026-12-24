@@ -32,9 +32,9 @@ calc_sd_3cmt_linear_bolus <- function(t, dose, ...) {
   check_conc_inputs(t = t, dose = dose)
   param <- calc_derived_3cpt(..., sigdig=Inf)
   ### macroconstants - 1.3.1 p. 39
-  A <- (1/param$V1) * ((param$k21 - param$alpha)/(param$alpha - param$beta)) * ((param$k31 - param$alpha)/(param$alpha - param$gamma))
-  B <- (1/param$V1) * ((param$k21 - param$beta)/(param$beta - param$alpha)) * ((param$k31 - param$beta)/(param$beta - param$gamma))
-  C <- (1/param$V1) * ((param$k21 - param$gamma)/(param$gamma - param$beta)) * ((param$k31 - param$gamma)/(param$gamma - param$alpha))
+  A <- param$trueA
+  B <- param$trueB
+  C <- param$trueC
   ### C(t) after single dose - eq 1.61 p. 40
   Ct <- dose * ((A * exp(-param$alpha * t)) + (B * exp(-param$beta * t)) + (C * exp(-param$gamma * t)))
   Ct
@@ -51,9 +51,9 @@ calc_sd_3cmt_linear_oral_1_lag <- function(t, dose, ...) {
   param <- calc_derived_3cpt(..., sigdig=Inf)
   check_ka_distinct(param)
   ### macroconstants - 1.3.3 p. 44
-  A <- (1/param$V1) * (param$ka / (param$ka - param$alpha)) * ((param$k21 - param$alpha)/(param$alpha - param$beta)) * ((param$k31 - param$alpha)/(param$alpha - param$gamma))
-  B <- (1/param$V1) * (param$ka / (param$ka - param$beta))  * ((param$k21 - param$beta)/(param$beta - param$alpha))  * ((param$k31 - param$beta)/(param$beta - param$gamma))
-  C <- (1/param$V1) * (param$ka / (param$ka - param$gamma)) * ((param$k21 - param$gamma)/(param$gamma - param$beta)) * ((param$k31 - param$gamma)/(param$gamma - param$alpha))
+  A <- param$trueA * param$ka / (param$ka - param$alpha)
+  B <- param$trueB * param$ka / (param$ka - param$beta)
+  C <- param$trueC * param$ka / (param$ka - param$gamma)
   ### C(t) after single dose with lag time - eq 1.74 p. 45
   Ct <- dose * ((A * exp(-param$alpha*(t-param$tlag))) + (B * exp(-param$beta*(t-param$tlag))) + (C * exp(-param$gamma*(t-param$tlag))) - ((A + B + C)*exp(-param$ka*(t-param$tlag))))
   Ct[t<param$tlag] <- 0
@@ -70,9 +70,9 @@ calc_sd_3cmt_linear_infusion <- function(t, dose, tinf, ...) {
   check_conc_inputs(t = t, dose = dose, tinf = tinf)
   param <- calc_derived_3cpt(..., sigdig=Inf)
   ### macroconstants - 1.3.2 p. 41
-  A <- (1/param$V1) * ((param$k21 - param$alpha)/(param$alpha - param$beta)) * ((param$k31 - param$alpha)/(param$alpha - param$gamma))
-  B <- (1/param$V1) * ((param$k21 - param$beta)/(param$beta - param$alpha)) * ((param$k31 - param$beta)/(param$beta - param$gamma))
-  C <- (1/param$V1) * ((param$k21 - param$gamma)/(param$gamma - param$beta)) * ((param$k31 - param$gamma)/(param$gamma - param$alpha))
+  A <- param$trueA
+  B <- param$trueB
+  C <- param$trueC
   ### C(t) after single dose - eq 1.66 p. 42
   
   c1 <- dose / tinf
@@ -109,9 +109,9 @@ calc_sd_3cmt_linear_oral_0 <- function(t, dose, dur, ...) {
   check_conc_inputs(t = t, dose = dose, dur = dur)
   param <- calc_derived_3cpt(..., sigdig=Inf)
   ### macroconstants - 1.3.4 p. 47
-  A <- (1/param$V1) * ((param$k21 - param$alpha)/(param$alpha - param$beta)) * ((param$k31 - param$alpha)/(param$alpha - param$gamma))
-  B <- (1/param$V1) * ((param$k21 - param$beta)/(param$beta - param$alpha)) * ((param$k31 - param$beta)/(param$beta - param$gamma))
-  C <- (1/param$V1) * ((param$k21 - param$gamma)/(param$gamma - param$beta)) * ((param$k31 - param$gamma)/(param$gamma - param$alpha))
+  A <- param$trueA
+  B <- param$trueB
+  C <- param$trueC
   ### C(t) after single dose - eq 1.81 p. 48
   Ct <-
     (dose / dur) *
@@ -137,9 +137,9 @@ calc_sd_3cmt_linear_oral_0_lag <- function(t, dose, dur, ...) {
   check_conc_inputs(t = t, dose = dose, dur = dur)
   param <- calc_derived_3cpt(..., sigdig=Inf)
   ### macroconstants - 1.3.4 p. 47
-  A <- (1/param$V1) * ((param$k21 - param$alpha)/(param$alpha - param$beta)) * ((param$k31 - param$alpha)/(param$alpha - param$gamma))
-  B <- (1/param$V1) * ((param$k21 - param$beta)/(param$beta - param$alpha)) * ((param$k31 - param$beta)/(param$beta - param$gamma))
-  C <- (1/param$V1) * ((param$k21 - param$gamma)/(param$gamma - param$beta)) * ((param$k31 - param$gamma)/(param$gamma - param$alpha))
+  A <- param$trueA
+  B <- param$trueB
+  C <- param$trueC
   ### C(t) after single dose - eq 1.84 p. 49
   Ct <-
     (dose / dur) *
@@ -167,9 +167,9 @@ calc_sd_3cmt_linear_oral_1 <- function(t, dose, ...) {
   param <- calc_derived_3cpt(..., sigdig=Inf)
   check_ka_distinct(param)
   ### macroconstants - 1.3.3 p. 44
-  A <- (1/param$V1) * (param$ka / (param$ka - param$alpha)) * ((param$k21 - param$alpha)/(param$alpha - param$beta)) * ((param$k31 - param$alpha)/(param$alpha - param$gamma))
-  B <- (1/param$V1) * (param$ka / (param$ka - param$beta))  * ((param$k21 - param$beta)/(param$beta - param$alpha))  * ((param$k31 - param$beta)/(param$beta - param$gamma))
-  C <- (1/param$V1) * (param$ka / (param$ka - param$gamma)) * ((param$k21 - param$gamma)/(param$gamma - param$beta)) * ((param$k31 - param$gamma)/(param$gamma - param$alpha))
+  A <- param$trueA * param$ka / (param$ka - param$alpha)
+  B <- param$trueB * param$ka / (param$ka - param$beta)
+  C <- param$trueC * param$ka / (param$ka - param$gamma)
   ### C(t) after single dose - eq 1.71 p. 44
   Ct <-
     dose *
@@ -214,9 +214,9 @@ calc_ss_3cmt_linear_bolus <- function(tad, tau, dose, ...) {
   check_conc_inputs(tad = tad, tau = tau, dose = dose)
   param <- calc_derived_3cpt(..., sigdig=Inf)
   ### macroconstants - 1.3.1 p. 39
-  A <- (1/param$V1) * ((param$k21 - param$alpha)/(param$alpha - param$beta)) * ((param$k31 - param$alpha)/(param$alpha - param$gamma))
-  B <- (1/param$V1) * ((param$k21 - param$beta)/(param$beta - param$alpha)) * ((param$k31 - param$beta)/(param$beta - param$gamma))
-  C <- (1/param$V1) * ((param$k21 - param$gamma)/(param$gamma - param$beta)) * ((param$k31 - param$gamma)/(param$gamma - param$alpha))
+  A <- param$trueA
+  B <- param$trueB
+  C <- param$trueC
   ### C(t) after single dose - eq 1.61 p. 40
   Ct <-
     dose *
@@ -247,58 +247,12 @@ calc_ss_3cmt_linear_oral_1_lag <- function(tad, tau, dose, ...) {
 calc_ss_3cmt_linear_infusion <- function(tad, tau, dose, tinf, ...) {
   check_conc_inputs(tad = tad, tau = tau, dose = dose, tinf = tinf)
   param <- calc_derived_3cpt(..., sigdig=Inf)
-  ### macroconstants - 1.3.2 p. 41
-  A <- (1/param$V1) * ((param$k21 - param$alpha)/(param$alpha - param$beta)) * ((param$k31 - param$alpha)/(param$alpha - param$gamma))
-  B <- (1/param$V1) * ((param$k21 - param$beta)/(param$beta - param$alpha)) * ((param$k31 - param$beta)/(param$beta - param$gamma))
-  C <- (1/param$V1) * ((param$k21 - param$gamma)/(param$gamma - param$beta)) * ((param$k31 - param$gamma)/(param$gamma - param$alpha))
-  ### C(t) after single dose - eq 1.68 p. 43
-  c1 <- dose / tinf
-  ca <- A / param$alpha
-  cb <- B / param$beta
-  cc <- C / param$gamma
-  
-  c1a1 <- 1 - exp(-param$alpha * tinf)
-  c1a2 <- exp(-param$alpha * (tad - tinf))
-  c1a3 <- 1 - exp(-param$alpha * tau)
-  
-  c1b1 <- 1 - exp(-param$beta * tinf)
-  c1b2 <- exp(-param$beta * (tad - tinf))
-  c1b3 <- 1 - exp(-param$beta * tau)
-  
-  c1c1 <- 1 - exp(-param$gamma * tinf)
-  c1c2 <- exp(-param$gamma * (tad - tinf))
-  c1c3 <- 1 - exp(-param$gamma * tau)
-  
+  ### C(t) at steady state - eq 1.68 p. 43
   Ct <-
-    c1 *
-    ((ca * ((c1a1 * c1a2)/c1a3)) +
-       (cb * ((c1b1 * c1b2)/c1b3)) +
-       (cc * ((c1c1 * c1c2)/c1c3)))
-  
-  c2a1 <- 1 - exp(-param$alpha * tad)
-  c2a2 <- exp(-param$alpha * tau)
-  c2a3 <- 1 - exp(-param$alpha * tinf)
-  c2a4 <- exp(-param$alpha * (tad - tinf))
-  c2a5 <- 1 - exp(-param$alpha * tau)
-  
-  c2b1 <- 1 - exp(-param$beta * tad)
-  c2b2 <- exp(-param$beta * tau)
-  c2b3 <- 1 - exp(-param$beta * tinf)
-  c2b4 <- exp(-param$beta * (tad - tinf))
-  c2b5 <- 1 - exp(-param$beta * tau)
-  
-  c2c1 <- 1 - exp(-param$gamma * tad)
-  c2c2 <- exp(-param$gamma * tau)
-  c2c3 <- 1 - exp(-param$gamma * tinf)
-  c2c4 <- exp(-param$gamma * (tad - tinf))
-  c2c5 <- 1 - exp(-param$gamma * tau)
-  
-  during <-
-    c1 *
-    (ca * (c2a1 + (c2a2 * ((c2a3 * c2a4) / c2a5))) +
-       cb * (c2b1 + (c2b2 * ((c2b3 * c2b4) / c2b5))) +
-       cc * (c2c1 + (c2c2 * ((c2c3 * c2c4) / c2c5))))
-  Ct <- piecewise_conc(tad <= tinf, during, Ct)
+    (dose / tinf) *
+    ((param$trueA / param$alpha) * ss_zero_order_term(param$alpha, tad, tau, tinf) +
+       (param$trueB / param$beta) * ss_zero_order_term(param$beta, tad, tau, tinf) +
+       (param$trueC / param$gamma) * ss_zero_order_term(param$gamma, tad, tau, tinf))
   Ct
 }
 
@@ -311,42 +265,12 @@ calc_ss_3cmt_linear_infusion <- function(tad, tau, dose, tinf, ...) {
 calc_ss_3cmt_linear_oral_0 <- function(tad, tau, dose, dur, ...) {
   check_conc_inputs(tad = tad, tau = tau, dose = dose, dur = dur)
   param <- calc_derived_3cpt(..., sigdig=Inf)
-  ### macroconstants - 1.3.4 p. 47
-  A <- (1/param$V1) * ((param$k21 - param$alpha)/(param$alpha - param$beta)) * ((param$k31 - param$alpha)/(param$alpha - param$gamma))
-  B <- (1/param$V1) * ((param$k21 - param$beta)/(param$beta - param$alpha)) * ((param$k31 - param$beta)/(param$beta - param$gamma))
-  C <- (1/param$V1) * ((param$k21 - param$gamma)/(param$gamma - param$beta)) * ((param$k31 - param$gamma)/(param$gamma - param$alpha))
-  ### C(t) after single dose - eq 1.83 p. 49
+  ### C(t) at steady state - eq 1.83 p. 49
   Ct <-
     (dose / dur) *
-    ((A/param$alpha)   * ((1 - exp(-param$alpha * dur)) * exp(-param$alpha * (tad - dur)))/(1 - exp(-param$alpha * tau)) +
-       (B/param$beta)  * ((1 - exp(-param$beta  * dur)) * exp(-param$beta  * (tad - dur)))/(1 - exp(-param$beta  * tau)) +
-       (C/param$gamma) * ((1 - exp(-param$gamma * dur)) * exp(-param$gamma * (tad - dur)))/(1 - exp(-param$gamma * tau)))
-  
-  tm1a <- 1 - exp(-param$alpha * tad)
-  tm2a <- exp(-param$alpha * tau)
-  tm3a <- 1 - exp(-param$alpha * dur)
-  tm4a <- exp(-param$alpha * (tad - dur))
-  tm5a <- 1 - exp(-param$alpha * tau)
-  
-  tm1b <- 1 - exp(-param$beta * tad)
-  tm2b <- exp(-param$beta * tau)
-  tm3b <- 1 - exp(-param$beta * dur)
-  tm4b <- exp(-param$beta * (tad - dur))
-  tm5b <- 1 - exp(-param$beta * tau)
-  
-  tm1c <- 1 - exp(-param$gamma * tad)
-  tm2c <- exp(-param$gamma * tau)
-  tm3c <- 1 - exp(-param$gamma * dur)
-  tm4c <- exp(-param$gamma * (tad - dur))
-  tm5c <- 1 - exp(-param$gamma * tau)
-  
-  during <-
-    (dose / dur) *
-    ((A/param$alpha) * (tm1a + (tm2a * ((tm3a * tm4a)/tm5a))) +
-       (B/param$beta)  * (tm1b + (tm2b * ((tm3b * tm4b)/tm5b))) +
-       (C/param$gamma) * (tm1c + (tm2c * ((tm3c * tm4c)/tm5c))))
-  Ct <- piecewise_conc(tad <= dur, during, Ct)
-  
+    ((param$trueA / param$alpha) * ss_zero_order_term(param$alpha, tad, tau, dur) +
+       (param$trueB / param$beta) * ss_zero_order_term(param$beta, tad, tau, dur) +
+       (param$trueC / param$gamma) * ss_zero_order_term(param$gamma, tad, tau, dur))
   Ct
 }
 
@@ -373,9 +297,9 @@ calc_ss_3cmt_linear_oral_1 <- function(tad, tau, dose, ...) {
   param <- calc_derived_3cpt(..., sigdig=Inf)
   check_ka_distinct(param)
   ### macroconstants - 1.3.3 p. 44
-  A <- (1/param$V1) * (param$ka / (param$ka - param$alpha)) * ((param$k21 - param$alpha)/(param$alpha - param$beta)) * ((param$k31 - param$alpha)/(param$alpha - param$gamma))
-  B <- (1/param$V1) * (param$ka / (param$ka - param$beta))  * ((param$k21 - param$beta)/(param$beta - param$alpha))  * ((param$k31 - param$beta)/(param$beta - param$gamma))
-  C <- (1/param$V1) * (param$ka / (param$ka - param$gamma)) * ((param$k21 - param$gamma)/(param$gamma - param$beta)) * ((param$k31 - param$gamma)/(param$gamma - param$alpha))
+  A <- param$trueA * param$ka / (param$ka - param$alpha)
+  B <- param$trueB * param$ka / (param$ka - param$beta)
+  C <- param$trueC * param$ka / (param$ka - param$gamma)
   ### C(t) at steady state - eq 1.73 p. 45
   Ct <-
     dose *

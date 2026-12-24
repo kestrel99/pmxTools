@@ -26,6 +26,18 @@ dispatch_regimen <- function(prefix, args, dur = NULL, tinf = NULL, ...) {
   do.call(fun, c(args, Filter(Negate(is.null), list(dur = dur, tinf = tinf)), dots))
 }
 
+# One exponential term of the steady-state solution for zero-order input (an
+# infusion or zero-order absorption) lasting `input` in every interval `tau`:
+# the factor by which its coefficient divided by `rate` is multiplied, for an
+# input rate of 1. The time since the previous dose's input ended is
+# tau + tad - input, which is never negative, so no exponential can overflow.
+ss_zero_order_term <- function(rate, tad, tau, input) {
+  accumulated <- -expm1(-rate * input) / -expm1(-rate * tau)
+  during <- -expm1(-rate * tad) + accumulated * exp(-rate * (tau + tad - input))
+  after <- accumulated * exp(-rate * (tad - input))
+  piecewise_conc(tad <= input, during, after)
+}
+
 # Concentrations from a two-part solution: `during` where `input_on` is TRUE,
 # and `after` elsewhere. Both parts are calculated for every time, so that
 # vectors of times and parameters stay matched element by element.

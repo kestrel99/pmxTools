@@ -13,6 +13,23 @@ ss_break_points <- function(tau, tinf = NULL, tlag = NULL, dur = NULL) {
   c(tinf, c(tlag, sum(tlag, dur)) %% tau)
 }
 
+# The highest value of a concentration function, given the times `t` of a grid
+# fine enough to separate its peaks. The peak is located between the neighbours
+# of the highest grid point, so it does not depend on the grid's increment. A
+# steady-state profile ends at the concentration it starts from, so a peak
+# at either end of the grid is looked for at both.
+refine_peak <- function(conc_fun, t, C = quiet_flipflop(conc_fun(t))) {
+  n <- length(t)
+  best <- which.max(C)
+  peak <- list(Cmax = C[best], Tmax = t[best])
+  for (i in unique(c(best, if (best %in% c(1, n)) c(1, n)))) {
+    around <- t[c(max(1, i - 1), min(n, i + 1))]
+    found <- quiet_flipflop(stats::optimize(conc_fun, around, maximum = TRUE, tol = 1e-8 * diff(around)))
+    if (found$objective > peak$Cmax) peak <- list(Cmax = found$objective, Tmax = found$maximum)
+  }
+  peak
+}
+
 # Single-dose Cmax and Tmax from a concentration function of time, searched on
 # a grid from 0 to `tend` that is doubled until the maximum lies inside it
 # (rather than at its end, or nowhere when absorption has not yet begun).  The
@@ -31,14 +48,15 @@ find_peak <- function(conc_fun, tend, step, dose, at = NULL, max_doublings = 8) 
     warning("No concentration peak was found within ", t[length(t)], " time units; Cmax and Tmax are unreliable.",
             call. = FALSE)
   }
-  list(Cmax = C[peak], Tmax = t[peak])
+  refine_peak(conc_fun, t, C)
 }
 
 # The concentration functions derive their rate constants with
 # calc_derived_*(), which warns about flip-flop kinetics on every call.  The
 # calling calc_derived_*() warns once itself, so silence the repeats.
+is_flipflop <- function(w) startsWith(conditionMessage(w), "Flip-flop")
 muffle_flipflop <- function(w) {
-  if (startsWith(conditionMessage(w), "Flip-flop")) invokeRestart("muffleWarning")
+  if (is_flipflop(w)) invokeRestart("muffleWarning")
 }
 quiet_flipflop <- function(expr) withCallingHandlers(expr, warning = muffle_flipflop)
 
@@ -68,17 +86,23 @@ derived_rowwise <- function(fun, args) {
   }
   if (n == 1 || is.null(args[["dose"]])) return(NULL)
 
+  # The flip-flop warning is given once, however many sets it applies to
+  flipflop <- new.env(parent = emptyenv())
   rows <- lapply(seq_len(n), function(i) {
     row_args <- args
     row_args[names(vec)] <- lapply(vec, function(x) x[min(i, length(x))])
     run <- function() do.call(fun, row_args)
     withCallingHandlers(
       if (i == 1) run() else suppressMessages(run()),
-      warning = muffle_flipflop
+      warning = function(w) {
+        if (is_flipflop(w)) {
+          flipflop$warning <- w
+          invokeRestart("muffleWarning")
+        }
+      }
     )
   })
-  V1 <- if (is.null(vec[["V1"]])) vec[["V"]] else vec[["V1"]]
-  maybe_warn_flipflop(ka = vec[["ka"]], k10 = vec[["CL"]] / V1)
+  if (!is.null(flipflop$warning)) warning(flipflop$warning)
 
   if (!is.list(rows[[1]])) return(unlist(rows))
   fields <- names(rows[[1]])
@@ -97,6 +121,12 @@ derived_rowwise <- function(fun, args) {
 #' @noRd
 select_derived <- function(out, type) {
   out <- out[!vapply(out, is.null, logical(1))]
+  # Outputs that depend only on scalar inputs still have one value per set
+  n <- max(lengths(out))
+  if (n > 1) {
+    scalar <- lengths(out) == 1 & names(out) != "step"
+    out[scalar] <- lapply(out[scalar], rep_len, n)
+  }
   if (identical(type, "all")) return(out)
   if (!is.character(type) || length(type) == 0) {
     stop("`type` must be \"all\" or a character vector of output names.", call. = FALSE)
@@ -126,13 +156,16 @@ select_derived <- function(out, type) {
 #' @param tlag Absorption lag time (time units, e.g. h)
 #' @param tinf Duration of infusion (time units, e.g. h)
 #' @param dose Dose (amount units, e.g. mg)
-#' @param tau Duration of interdose interval (time units, e.g. h; defaults to 24)
-#' @param step Time increment of the grid searched for \code{Cmax}, \code{Tmax} and \code{Cmaxss} (time units, e.g. h; defaults to 0.1). The end of an infusion and the start and end of absorption are always included. \code{AUCtau} is calculated as \code{dose/CL}, which is exact at steady state for these linear models, so it does not depend on \code{step}.
+#' @param tau Duration of interdose interval (time units, e.g. h). Steady-state parameters are returned only if it is given.
+#' @param step Time increment of the grid on which the peaks giving \code{Cmax}, \code{Tmax} and
+#'   \code{Cmaxss} are first looked for (time units, e.g. h; defaults to 0.1). Each peak is then
+#'   located precisely between grid points. \code{AUCtau} is calculated as \code{dose/CL}, which
+#'   is exact at steady state for these linear models. Neither depends on \code{step}.
 #' @param type Parameters to return. Default is \code{"all"}.  If not
 #'   \code{"all"}, this may be one name from the return value list, giving
 #'   that value alone, or a vector of names, giving a list of those values.
-#' @param sigdig Number of significant digits to be returned. Default is
-#'   \code{5}.
+#' @param sigdig Number of significant digits of the rate constants, half-lives, \code{Vss} and
+#'   coefficients returned. Default is \code{5}. NCA parameters are not rounded.
 #' @param verbose For \code{calc_derived()}, provide a message indicating the
 #'   type of model detected.
 #' @param ... Passed to the other \code{calc_derived_*()} functions.
@@ -170,7 +203,7 @@ select_derived <- function(out, type) {
 #'   \item \code{AUCtau_dose_normalized}: Dose-normalized area under the concentration-time curve over the dosing interval at steady state
 #'   \item \code{Cmax_dose_normalized}: Dose-normalized maximum concentration after a single dose
 #'   \item \code{Cmaxss_dose_normalized}: Dose-normalized maximum concentration over the dosing interval at steady state
-#'   \item \code{step}: Time increment of the grid searched for \code{Cmax}, \code{Tmax} and \code{Cmaxss}.
+#'   \item \code{step}: Time increment of the grid searched for the peaks, as given.
 #'  }
 #'
 #' The input parameters with standardized names (\code{dose}, \code{V1}, \code{V2},
@@ -180,7 +213,8 @@ select_derived <- function(out, type) {
 #' may be scalars or vectors; vectors must all have the same length, and
 #' scalars are recycled to it.  Each element of every returned parameter then
 #' corresponds to one parameter set, with NCA parameters calculated separately
-#' for each set.  `step`, `type` and `sigdig` must be single values.
+#' for each set.  `step`, `type` and `sigdig` must be single values, and `step` is
+#' returned as one.
 #'
 #' Clearances, volumes, `ka`, `dur`, `tinf`, `tau` and `step` must be positive;
 #' `tlag` and `dose` must be non-negative.
@@ -224,11 +258,40 @@ update_tend <- function(tend, guess_tmax) {
   tend
 }
 
-maybe_warn_flipflop <- function(ka, k10) {
-  if(!is.null(ka)) {
-    if(any(ka < k10)) {
-      warning("Flip-flop kinetics detected. ka is lower than k10, and half-life may therefore not be similar to the half-life calculated by typical NCA.\n")
-    }
+# Disposition rate constants (largest first) and the fractions of an IV bolus
+# concentration that decline with each, for one 3-compartment parameter set.
+# The matrix of rate constants is similar to a symmetric one, whose eigenvalues
+# are the rate constants and the squares of the first elements of whose
+# eigenvectors are the fractions. Unlike the closed-form cubic solution, this
+# holds when rate constants are equal or nearly so.
+disposition_3cpt <- function(k10, k12, k21, k13, k31) {
+  rates <- diag(c(k10 + k12 + k13, k21, k31))
+  rates[1, 2] <- rates[2, 1] <- -sqrt(k12 * k21)
+  rates[1, 3] <- rates[3, 1] <- -sqrt(k13 * k31)
+  e <- eigen(rates, symmetric = TRUE)
+  # The product of the three is k10*k21*k31, which gives the smallest precisely
+  smallest <- k10 * k21 * k31 / (e$values[1] * e$values[2])
+  c(e$values[1:2], smallest, e$vectors[1, ]^2)
+}
+
+# Cmax, Tmax and the steady-state parameters need one dosing regimen: a bolus,
+# an infusion (`tinf`), or zero-order (`dur`) or first-order (`ka`) absorption,
+# of which only absorption can have a lag time.
+warn_no_regimen <- function(ka, dur, tinf, tlag) {
+  inputs <- c("ka", "dur", "tinf")[!c(is.null(ka), is.null(dur), is.null(tinf))]
+  if (length(inputs) > 1) {
+    warning("Only one of `ka`, `dur` and `tinf` can be given, not ", paste0("`", inputs, "`", collapse = " and "),
+            ": Cmax, Tmax and the steady-state parameters are not calculated.", call. = FALSE)
+  } else if (!is.null(tlag) && is.null(ka) && is.null(dur)) {
+    warning("`tlag` needs `ka` or `dur`: Cmax, Tmax and the steady-state parameters are not calculated.", call. = FALSE)
+  }
+}
+
+# Flip-flop kinetics: absorption is slower than the slowest disposition phase
+# (rate constant `terminal`), so it determines the terminal half-life.
+maybe_warn_flipflop <- function(ka, terminal) {
+  if (!is.null(ka) && any(ka < terminal)) {
+    warning("Flip-flop kinetics detected. ka is lower than the terminal elimination rate constant, and half-life may therefore not be similar to the half-life calculated by typical NCA.\n")
   }
 }
 
@@ -279,6 +342,7 @@ calc_derived_1cpt <- function(CL, V=NULL, V1=NULL, ka=NULL, dur=NULL, tlag=NULL,
     if(!is.null(tau)) message("tau present. Steady state NCA parameters will be estimated.")
     AUCinf <- dose/CL
     AUCinf_dose_normalized <- AUCinf/dose
+    warn_no_regimen(ka = ka, dur = dur, tinf = tinf, tlag = tlag)
 
     # IV bolus
     if(is.null(dur) & is.null(ka) & is.null(tlag) & is.null(tinf)) {
@@ -292,8 +356,7 @@ calc_derived_1cpt <- function(CL, V=NULL, V1=NULL, ka=NULL, dur=NULL, tlag=NULL,
     if(is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_1cmt_linear_bolus(tad = t, dose=dose, tau=tau, CL=CL, V1=V1)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -311,8 +374,7 @@ calc_derived_1cpt <- function(CL, V=NULL, V1=NULL, ka=NULL, dur=NULL, tlag=NULL,
     if(is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & !is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_1cmt_linear_infusion(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, tinf=tinf)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -329,8 +391,7 @@ calc_derived_1cpt <- function(CL, V=NULL, V1=NULL, ka=NULL, dur=NULL, tlag=NULL,
     if(is.null(dur) & !is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_1cmt_linear_oral_1(tad = t, dose=dose, tau=tau, ka=ka, CL=CL, V1=V1)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -347,8 +408,7 @@ calc_derived_1cpt <- function(CL, V=NULL, V1=NULL, ka=NULL, dur=NULL, tlag=NULL,
     if(is.null(dur) & !is.null(ka) & !is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_1cmt_linear_oral_1_lag(tad = t, dose=dose, tau=tau, ka=ka, CL=CL, V1=V1, tlag=tlag)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -365,8 +425,7 @@ calc_derived_1cpt <- function(CL, V=NULL, V1=NULL, ka=NULL, dur=NULL, tlag=NULL,
     if(!is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_1cmt_linear_oral_0(tad = t, dose=dose, tau=tau, dur=dur, CL=CL, V1=V1)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -383,8 +442,7 @@ calc_derived_1cpt <- function(CL, V=NULL, V1=NULL, ka=NULL, dur=NULL, tlag=NULL,
     if(!is.null(dur) & is.null(ka) & !is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_1cmt_linear_oral_0_lag(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, tlag=tlag, dur=dur)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -422,7 +480,7 @@ calc_derived_1cpt <- function(CL, V=NULL, V1=NULL, ka=NULL, dur=NULL, tlag=NULL,
 
   o <- select_derived(out, type)
 
-  maybe_warn_flipflop(ka = ka, k10 = k10)
+  maybe_warn_flipflop(ka = ka, terminal = k10)
   o
 }
 
@@ -456,11 +514,11 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
   k12   <- Q2/V1
   k21   <- Q2/V2
 
-  a0 <- k10 * k21
-  a1 <- -(k10 + k12 + k21)
-
-  i1 <- (-a1 + sqrt(a1*a1-4*a0))/2
-  i2 <- (-a1 - sqrt(a1*a1-4*a0))/2
+  # The two roots of x^2 - (k10 + k12 + k21)*x + k10*k21. The discriminant is
+  # written as a sum of non-negative terms, and the smaller root is found from
+  # the product of the two, so neither loses precision when they differ greatly.
+  i1 <- (k10 + k12 + k21 + sqrt((k10 - k21)^2 + k12^2 + 2*k12*(k10 + k21)))/2
+  i2 <- k10*k21/i1
 
   c1 <- (k21 - i1)/(i2 - i1)/V1
   c2 <- (k21 - i2)/(i1 - i2)/V1
@@ -488,6 +546,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     if(!is.null(tau)) message("tau present. Steady state NCA parameters will be estimated.")
     AUCinf <- dose/CL
     AUCinf_dose_normalized <- AUCinf/dose
+    warn_no_regimen(ka = ka, dur = dur, tinf = tinf, tlag = tlag)
 
     # IV bolus
     if(is.null(dur) & is.null(ka) & is.null(tlag) & is.null(tinf)) {
@@ -501,8 +560,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     if(is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_2cmt_linear_bolus(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, Q2=Q2)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -520,8 +578,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     if(is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & !is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_2cmt_linear_infusion(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, Q2=Q2, tinf=tinf)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -538,8 +595,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     if(is.null(dur) & !is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_2cmt_linear_oral_1(tad = t, dose=dose, tau=tau, ka=ka, CL=CL, V1=V1, V2=V2, Q2=Q2)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -556,8 +612,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     if(is.null(dur) & !is.null(ka) & !is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_2cmt_linear_oral_1_lag(tad = t, dose=dose, tau=tau, ka=ka, CL=CL, V1=V1, V2=V2, Q2=Q2, tlag=tlag)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -574,8 +629,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     if(!is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_2cmt_linear_oral_0(tad = t, dose=dose, tau=tau, dur=dur, CL=CL, V1=V1, V2=V2, Q2=Q2)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -592,8 +646,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
     if(!is.null(dur) & is.null(ka) & !is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_2cmt_linear_oral_0_lag(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, Q2=Q2, tlag=tlag, dur=dur)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -639,7 +692,7 @@ calc_derived_2cpt <- function(CL, V1=NULL, V2, Q2=NULL, V=NULL, Q=NULL, dur=NULL
 
   o <- select_derived(out, type)
 
-  maybe_warn_flipflop(ka = ka, k10 = k10)
+  maybe_warn_flipflop(ka = ka, terminal = i2)
 
   o
 }
@@ -677,28 +730,13 @@ calc_derived_3cpt <- function(CL, V1=NULL, V2, V3, Q2=NULL, Q3, V=NULL, Q=NULL, 
   k13   <- Q3/V1
   k31   <- Q3/V3
 
-  a0 <- k10 * k21 * k31
-  a1 <- (k10 * k31) + (k21 * k31) + (k21 * k13) + (k10 * k21) + (k31 * k12)
-  a2 <- k10 + k12 + k13 + k21 + k31
-
-  p   <- a1 - (a2 * a2 / 3)
-  q   <- (2 * a2 * a2 * a2 / 27) - (a1 * a2 / 3) + a0
-  r1  <- sqrt(-(p * p * p)/27)
-  phi <- acos((-q/2)/r1)/3
-  r2  <- 2 * exp(log(r1)/3)
-
-  root1 <- -(cos(phi) * r2 - a2/3)
-  root2 <- -(cos(phi + 2 * pi/3) * r2 - a2/3)
-  root3 <- -(cos(phi + 4 * pi/3) * r2 - a2/3)
-
-  i1 <- pmax(root1, root2, root3)
-  # There is no pmedian function
-  i2 <- mapply(FUN=function(...) stats::median(c(...)), root1, root2, root3)
-  i3 <- pmin(root1, root2, root3)
-
-  c1 <- (k21 - i1) * (k31 - i1) / (i1 - i2) / (i1 - i3) / V1
-  c2 <- (k21 - i2) * (k31 - i2) / (i2 - i1) / (i2 - i3) / V1
-  c3 <- (k21 - i3) * (k31 - i3) / (i3 - i2) / (i3 - i1) / V1
+  disposition <- mapply(disposition_3cpt, k10, k12, k21, k13, k31)
+  i1 <- disposition[1, ]
+  i2 <- disposition[2, ]
+  i3 <- disposition[3, ]
+  c1 <- disposition[4, ] / V1
+  c2 <- disposition[5, ] / V1
+  c3 <- disposition[6, ] / V1
 
   AUCinf <- NULL
   AUCtau  <- NULL
@@ -723,6 +761,7 @@ calc_derived_3cpt <- function(CL, V1=NULL, V2, V3, Q2=NULL, Q3, V=NULL, Q=NULL, 
     if(!is.null(tau)) message("tau present. Steady state NCA parameters will be estimated.")
     AUCinf <- dose/CL
     AUCinf_dose_normalized <- AUCinf/dose
+    warn_no_regimen(ka = ka, dur = dur, tinf = tinf, tlag = tlag)
 
     # IV bolus
     if(is.null(dur) & is.null(ka) & is.null(tlag) & is.null(tinf)) {
@@ -736,8 +775,7 @@ calc_derived_3cpt <- function(CL, V1=NULL, V2, V3, Q2=NULL, Q3, V=NULL, Q=NULL, 
     if(is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_3cmt_linear_bolus(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, V3=V3, Q2=Q2, Q3=Q3)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -755,8 +793,7 @@ calc_derived_3cpt <- function(CL, V1=NULL, V2, V3, Q2=NULL, Q3, V=NULL, Q=NULL, 
     if(is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & !is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_3cmt_linear_infusion(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, V3=V3, Q2=Q2, Q3=Q3, tinf=tinf)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -773,8 +810,7 @@ calc_derived_3cpt <- function(CL, V1=NULL, V2, V3, Q2=NULL, Q3, V=NULL, Q=NULL, 
     if(is.null(dur) & !is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_3cmt_linear_oral_1(tad = t, dose=dose, tau=tau, ka=ka, CL=CL, V1=V1, V2=V2, V3=V3, Q2=Q2, Q3=Q3)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -791,8 +827,7 @@ calc_derived_3cpt <- function(CL, V1=NULL, V2, V3, Q2=NULL, Q3, V=NULL, Q=NULL, 
     if(is.null(dur) & !is.null(ka) & !is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_3cmt_linear_oral_1_lag(tad = t, dose=dose, tau=tau, ka=ka, CL=CL, V1=V1, V2=V2, V3=V3, Q2=Q2, Q3=Q3, tlag=tlag)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -809,8 +844,7 @@ calc_derived_3cpt <- function(CL, V1=NULL, V2, V3, Q2=NULL, Q3, V=NULL, Q=NULL, 
     if(!is.null(dur) & is.null(ka) & is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_3cmt_linear_oral_0(tad = t, dose=dose, tau=tau, dur=dur, CL=CL, V1=V1, V2=V2, V3=V3, Q2=Q2, Q3=Q3)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -827,8 +861,7 @@ calc_derived_3cpt <- function(CL, V1=NULL, V2, V3, Q2=NULL, Q3, V=NULL, Q=NULL, 
     if(!is.null(dur) & is.null(ka) & !is.null(tlag) & !is.null(tau) & is.null(tinf)) {
       t <- seq_through(tau, step, at = ss_break_points(tau, tinf, tlag, dur))
       ss_conc <- function(t) calc_ss_3cmt_linear_oral_0_lag(tad = t, dose=dose, tau=tau, CL=CL, V1=V1, V2=V2, V3=V3, Q2=Q2, Q3=Q3, tlag=tlag, dur=dur)
-      C <- quiet_flipflop(ss_conc(t))
-      Cmaxss <- max(C)
+      Cmaxss <- refine_peak(ss_conc, t)$Cmax
       AUCtau  <- dose/CL
       AUCtau_dose_normalized <- AUCtau/dose
       Cmaxss_dose_normalized <- Cmaxss/dose
@@ -887,7 +920,7 @@ calc_derived_3cpt <- function(CL, V1=NULL, V2, V3, Q2=NULL, Q3, V=NULL, Q=NULL, 
     )
   o <- select_derived(out, type)
 
-  maybe_warn_flipflop(ka = ka, k10 = k10)
+  maybe_warn_flipflop(ka = ka, terminal = i3)
 
   o
 }

@@ -162,24 +162,10 @@ calc_ss_1cmt_linear_bolus <- function(tad, tau, dose, ...) {
 calc_ss_1cmt_linear_infusion <- function(tad, tau, dose, tinf, ...) {
   check_conc_inputs(tad = tad, tau = tau, dose = dose, tinf = tinf)
   param <- calc_derived_1cpt(..., sigdig=Inf)
-  ### C(t) after single dose - eq 1.8 p. 8
+  ### C(t) at steady state - eq 1.8 p. 8
   Ct <-
-    (dose/tinf) *
-    (1 / (param$k10*param$V1) ) *
-    ((1 - exp(-param$k10 * tinf)) *
-       exp(-param$k10 * (tad - tinf))) /
-    (1 - exp(-param$k10 * tau))
-  during <-
-    (dose/tinf) *
-    (1 / (param$k10*param$V1) ) *
-    ((1 - exp(-param$k10 * tad)) +
-       exp(-param$k10 * tau) *
-       (((1 - exp(-param$k10 * tinf)) *
-           exp(-param$k10 * (tad - tinf))) /
-          (1 - exp(-param$k10 * tau))
-       )
-    )
-  Ct <- piecewise_conc(tad <= tinf, during, Ct)
+    (dose / tinf) *
+    ((param$trueA / param$alpha) * ss_zero_order_term(param$alpha, tad, tau, tinf))
   Ct
 }
 
@@ -194,21 +180,7 @@ calc_ss_1cmt_linear_oral_0 <- function(tad, tau, dose, dur, ...) {
   ### C(t) at steady state - eq 1.23 p. 14
   Ct <-
     (dose / dur) *
-    (1 / (param$k10 * param$V1)) *
-    ((1- exp(-param$k10 * dur)) *
-       exp(-param$k10 * (tad - dur)) /
-       (1 - exp(-param$k10 * tau))
-    )
-  during <-
-    (dose / dur) *
-    (1 / (param$k10 * param$V1)) *
-    ((1 - exp(-param$k10 * tad)) +
-       exp(-param$k10 * tau)*
-       ((1 - exp(-param$k10 * dur)) *
-          exp(-param$k10 * (tad - dur)) /
-          (1 - exp(-param$k10 * tau)))
-    )
-  Ct <- piecewise_conc(tad <= dur, during, Ct)
+    ((param$trueA / param$alpha) * ss_zero_order_term(param$alpha, tad, tau, dur))
   Ct
 }
 
